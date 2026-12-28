@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to Semantic Versioning (public APIs are not stable before
 `1.0.0`).
 
+## [Unreleased]
+
+### Changed
+
+- Upgraded `gpui-kit` from `~1.0` (`1.0.0`) to `1.2` (resolves `1.2.0`,
+  `gpui-base 1.2.0`; official `gpui` remains `0.3.0`) and refreshed compatible
+  workspace dependencies (`criterion` `0.5` → `0.8`, `thiserror` lockfile
+  `2.0.21` → latest `2.x`).
+- GPUI-facing crates continue to require current stable Rust (`1.100+` for
+  `gpui-kit` 1.2); `gpui-klinechart-core` / default `gpui-klinechart-indicators`
+  keep `rust-version = "1.88"`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Changed

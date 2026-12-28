@@ -155,9 +155,9 @@ python3 scripts/capture-readme-media.py
 
 ## GPUI & `gpui-kit` Compatibility
 
-All UI crates depend on `gpui-kit = { version = "~1.0", default-features = false, features = ["gpui-pre"] }`,
+All UI crates depend on `gpui-kit = { version = "1.2", default-features = false, features = ["gpui-pre"] }`,
 which resolves directly to crates.io `gpui 0.3.0` (`gpui_platform 0.3.0`,
-`gpui-base 1.0.0`) with **zero `gpui-component` dependency**. Existing native
+`gpui-base 1.2.0`) with **zero `gpui-component` dependency**. Existing native
 `gpui = "0.3"` applications can embed `Entity<KLineChart>` directly inside any
 GPUI view without adopting `gpui-kit` UI components.
 
@@ -183,7 +183,7 @@ Add the chart crate and `gpui-kit` (engine only, no `component` feature) to
 [dependencies]
 gpui-klinechart = "0.4"
 gpui-klinechart-charts = "0.4" # optional: standalone companion charts
-gpui-kit = { version = "~1.0", default-features = false, features = ["gpui-pre"] }
+gpui-kit = { version = "1.2", default-features = false, features = ["gpui-pre"] }
 ```
 
 Create a `KLineChart` entity, load Unix-millisecond `Bar`s, apply explicit
