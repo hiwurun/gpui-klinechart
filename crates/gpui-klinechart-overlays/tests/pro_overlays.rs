@@ -1,8 +1,6 @@
-//! Entity integration tests for extremes, band-fill, volume-profile, and combined overlays.
+//! Entity integration tests for remaining overlays.
 
 #[cfg(all(
-    feature = "extremes",
-    feature = "band-fill",
     feature = "marks",
     feature = "shapes",
     feature = "price-line",
@@ -25,10 +23,9 @@ mod batch2_entity_tests {
     };
 
     use gpui_klinechart_overlays::{
-        BandFillPrimitive, BandFillSpec, BarMark, ExtremesPrimitive, LegendPrimitive, MarkPosition,
-        MarkShape, MarksPrimitive, OrderLine, OverlayError, PositionLine, PriceLinePrimitive,
-        PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeHit, ShapeKind, ShapesPrimitive,
-        TimescaleMark, TradeSide, TradingPrimitive,
+        BarMark, LegendPrimitive, MarkPosition, MarkShape, MarksPrimitive, OrderLine, PositionLine,
+        PriceLinePrimitive, PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeHit, ShapeKind,
+        ShapesPrimitive, TimescaleMark, TradeSide, TradingPrimitive,
     };
 
     struct Host {
@@ -64,13 +61,6 @@ mod batch2_entity_tests {
             .collect();
         let last = *bars.last().unwrap();
 
-        let extremes = Rc::new(RefCell::new(ExtremesPrimitive::new()));
-        let sub_extremes = Rc::new(RefCell::new(
-            ExtremesPrimitive::try_new(PaneId::named("osc")).unwrap(),
-        ));
-        let band_fill = Rc::new(RefCell::new(
-            BandFillPrimitive::try_new(PaneId::Main).unwrap(),
-        ));
         let marks = Rc::new(RefCell::new(MarksPrimitive::try_new(PaneId::Main).unwrap()));
         let shapes = Rc::new(RefCell::new(
             ShapesPrimitive::try_new(PaneId::Main).unwrap(),
@@ -82,7 +72,6 @@ mod batch2_entity_tests {
         let legend = Rc::new(RefCell::new(LegendPrimitive::new()));
         let shape_axis_hits = Rc::new(RefCell::new(Vec::<ShapeHit>::new()));
 
-        let mut band_id_slot = None;
         let mut hline_id_slot = None;
         let mut upper_id_slot = None;
         let mut pivot_id_slot = None;
@@ -139,7 +128,7 @@ mod batch2_entity_tests {
                         cx,
                     )
                     .unwrap();
-                let lid = c
+                let _lid = c
                     .try_add_series(
                         lower,
                         PaneId::Main,
@@ -161,27 +150,6 @@ mod batch2_entity_tests {
                 )
                 .unwrap();
                 upper_id_slot = Some(uid);
-
-                // Verify BandFillPrimitive CRUD with real SeriesIds.
-                {
-                    let mut bf = band_fill.borrow_mut();
-                    let bid = bf.add(BandFillSpec::new(uid, lid));
-                    assert_eq!(bf.len(), 1);
-                    assert!(bf.try_set_band_visible(bid, false).unwrap());
-                    assert!(bf.try_set_band_visible(bid, true).unwrap());
-                    bf.try_update(
-                        bid,
-                        BandFillSpec::uniform(uid, lid, Color::rgba(0x38, 0xbd, 0xf8, 0x40)),
-                    )
-                    .unwrap();
-                    let missing = bf.add(BandFillSpec::new(uid, lid));
-                    assert!(bf.remove(missing).is_some());
-                    assert_eq!(
-                        bf.try_update(missing, BandFillSpec::new(uid, lid)),
-                        Err(OverlayError::BandFillNotFound { band_id: missing })
-                    );
-                    band_id_slot = Some(bid);
-                }
 
                 {
                     let mut m = marks.borrow_mut();
@@ -275,11 +243,6 @@ mod batch2_entity_tests {
                     PointerAction::Propagate
                 })));
 
-                c.try_add_primitive(Box::new(band_fill.clone()), cx)
-                    .unwrap();
-                c.try_add_primitive(Box::new(extremes.clone()), cx).unwrap();
-                c.try_add_primitive(Box::new(sub_extremes.clone()), cx)
-                    .unwrap();
                 c.try_add_primitive(Box::new(marks.clone()), cx).unwrap();
                 c.try_add_primitive(Box::new(shapes.clone()), cx).unwrap();
                 c.try_add_primitive(Box::new(price_lines.clone()), cx)
@@ -343,12 +306,7 @@ mod batch2_entity_tests {
                 shape_axis_hits.borrow()
             );
 
-            // Hiding main series & referenced band series renders cleanly without panicking.
-            extremes.borrow_mut().set_show_high(false);
-            band_fill
-                .borrow_mut()
-                .remove(band_id_slot.unwrap())
-                .unwrap();
+            // Hiding main series & referenced overlay series renders cleanly without panicking.
             chart.update(cx, |c, cx| {
                 assert!(c.set_main_series_visible(false, cx));
                 assert!(
@@ -643,12 +601,9 @@ mod batch2_entity_tests {
         use gpui_kit::{InputEvent as _, MouseButton, ScrollDelta, ScrollEvent};
         use gpui_klinechart::BarColorOverride;
         use gpui_klinechart::core::Bar;
-        use gpui_klinechart_indicators::{Boll, IndicatorOverlayController, Rsi, Volume, Vwap};
+        use gpui_klinechart_indicators::{Boll, Ema, IndicatorOverlayController, Rsi, Volume};
 
-        use gpui_klinechart_overlays::{
-            BackgroundBand, BackgroundBandsPrimitive, ExecutionMark, WatermarkLine,
-            WatermarkPrimitive,
-        };
+        use gpui_klinechart_overlays::ExecutionMark;
 
         struct ToolbarHost {
             chart: Entity<KLineChart>,
@@ -704,37 +659,6 @@ mod batch2_entity_tests {
         }
         let last = *bars.last().unwrap();
 
-        let bg_bands = Rc::new(RefCell::new(BackgroundBandsPrimitive::new()));
-        bg_bands
-            .borrow_mut()
-            .try_set_bands(&[
-                BackgroundBand::new(
-                    bars[25].timestamp,
-                    bars[60].timestamp,
-                    Color::rgba(0x58, 0xa6, 0xff, 20),
-                ),
-                BackgroundBand::new(
-                    bars[110].timestamp,
-                    bars[150].timestamp,
-                    Color::rgba(0x26, 0xa6, 0x9a, 18),
-                ),
-            ])
-            .unwrap();
-        let watermark = Rc::new(RefCell::new(WatermarkPrimitive::new()));
-        watermark
-            .borrow_mut()
-            .try_set_lines(vec![
-                WatermarkLine::new("BTCUSDT · 5m", 34.0),
-                WatermarkLine::new("Pro Features Showcase", 14.0),
-            ])
-            .unwrap();
-        let band_fill = Rc::new(RefCell::new(
-            BandFillPrimitive::try_new(PaneId::Main).unwrap(),
-        ));
-        let extremes = Rc::new(RefCell::new(ExtremesPrimitive::new()));
-        let rsi_extremes = Rc::new(RefCell::new(
-            ExtremesPrimitive::try_new(PaneId::named("rsi")).unwrap(),
-        ));
         let marks = Rc::new(RefCell::new(MarksPrimitive::try_new(PaneId::Main).unwrap()));
         marks
             .borrow_mut()
@@ -863,23 +787,23 @@ mod batch2_entity_tests {
                 c.try_set_bar_colors(bar_colors, cx).unwrap();
                 c.set_last_price_subtitle(Some("04:59".to_owned()), cx);
 
-                let boll_id = indicators
+                indicators
                     .try_add_indicator(c, Box::new(Boll::new(20, 2.0).unwrap()), PaneId::Main, cx)
                     .unwrap();
-                let vwap_id = indicators
-                    .try_add_indicator(c, Box::new(Vwap::new()), PaneId::Main, cx)
+                let ema_id = indicators
+                    .try_add_indicator(c, Box::new(Ema::new(20).unwrap()), PaneId::Main, cx)
                     .unwrap();
-                let mut vwap_override = LineStyleOverrides::default();
-                vwap_override.width = Some(2.0);
-                vwap_override.line_type = Some(LineType::Step);
+                let mut ema_override = LineStyleOverrides::default();
+                ema_override.width = Some(2.0);
+                ema_override.line_type = Some(LineType::Step);
                 indicators
                     .try_set_plot_appearance(
                         c,
-                        vwap_id,
-                        "vwap",
+                        ema_id,
+                        "ema",
                         SeriesAppearance::ThemeLine {
                             palette_slot: 2,
-                            overrides: vwap_override,
+                            overrides: ema_override,
                         },
                         cx,
                     )
@@ -893,17 +817,6 @@ mod batch2_entity_tests {
                 c.try_set_pane_range(&PaneId::named("rsi"), 0.0, 100.0, cx)
                     .unwrap();
 
-                let boll_upper = indicators.series_id(boll_id, "upper").unwrap();
-                let boll_lower = indicators.series_id(boll_id, "lower").unwrap();
-                band_fill
-                    .borrow_mut()
-                    .add(BandFillSpec::new(boll_upper, boll_lower));
-
-                c.try_add_primitive(Box::new(bg_bands), cx).unwrap();
-                c.try_add_primitive(Box::new(watermark), cx).unwrap();
-                c.try_add_primitive(Box::new(band_fill), cx).unwrap();
-                c.try_add_primitive(Box::new(extremes), cx).unwrap();
-                c.try_add_primitive(Box::new(rsi_extremes), cx).unwrap();
                 c.try_add_primitive(Box::new(rsi_lines), cx).unwrap();
                 c.try_add_primitive(Box::new(price_lines), cx).unwrap();
                 c.try_add_primitive(Box::new(marks), cx).unwrap();
@@ -1396,223 +1309,6 @@ mod batch2_entity_tests {
     }
 
     #[gpui_kit::test]
-    fn extremes_and_marks_autoscale_margins_keep_extremes_clear_in_headless_entity(
-        cx: &mut TestAppContext,
-    ) {
-        let bars: Vec<Bar> = (0..30)
-            .map(|i| {
-                let c = 100.0 + (i as f64 * 0.4).sin() * 10.0;
-                Bar::new(
-                    1_700_000_000_000 + i * 300_000,
-                    c,
-                    c + 5.0,
-                    c - 5.0,
-                    c,
-                    100.0,
-                )
-                .unwrap()
-            })
-            .collect();
-        let vis_high = bars
-            .iter()
-            .map(|b| b.high)
-            .fold(f64::NEG_INFINITY, f64::max);
-        let vis_low = bars.iter().map(|b| b.low).fold(f64::INFINITY, f64::min);
-
-        let rsi_pane = PaneId::named("rsi");
-        let mut rsi_series = ValueSeries::new();
-        let rsi_pts: Vec<(i64, Option<f64>)> = bars
-            .iter()
-            .enumerate()
-            .map(|(i, b)| (b.timestamp, Some(if i % 2 == 0 { 25.0 } else { 75.0 })))
-            .collect();
-        rsi_series.try_replace_all(&rsi_pts).unwrap();
-
-        let main_ext = Rc::new(RefCell::new(ExtremesPrimitive::new()));
-        let rsi_ext = Rc::new(RefCell::new(
-            ExtremesPrimitive::try_new(rsi_pane.clone()).unwrap(),
-        ));
-        let marks = Rc::new(RefCell::new(MarksPrimitive::try_new(PaneId::Main).unwrap()));
-        let style = ChartStyle::dark();
-        let expected_ext = (style.label_font_size - 1.0).max(9.0);
-        let expected_ext_clearance = {
-            let line_h = f64::from(expected_ext * 1.25);
-            let tip_offset_y = (2.0_f64 + 7.0_f64).max(2.0_f64 + line_h * 0.5);
-            (tip_offset_y + line_h * 0.5 + 2.0).ceil() + 1.0
-        };
-
-        let chart = cx.update(|cx| {
-            let chart = cx.new(|_| KLineChart::new());
-            chart.update(cx, |c, cx| {
-                c.try_set_style(style.clone(), cx).unwrap();
-                c.try_set_bars(&bars, 0.0, cx).unwrap();
-                c.try_add_series(
-                    rsi_series,
-                    rsi_pane.clone(),
-                    SeriesAppearance::ThemeLine {
-                        palette_slot: 0,
-                        overrides: LineStyleOverrides::default(),
-                    },
-                    cx,
-                )
-                .unwrap();
-                c.try_set_pane_weight(&rsi_pane, 0.25, cx).unwrap();
-                c.try_add_primitive(Box::new(main_ext.clone()), cx).unwrap();
-                c.try_add_primitive(Box::new(rsi_ext.clone()), cx).unwrap();
-            });
-            chart
-        });
-
-        let w_chart = chart.clone();
-        let window = cx.open_window(size(px(900.0), px(520.0)), move |_, _| Host {
-            chart: w_chart,
-        });
-        let win: gpui_kit::AnyWindowHandle = window.into();
-        win.update(cx, |_, window, cx| {
-            chart.update(cx, |c, cx| {
-                c.try_autoscale_panes(0.0, cx).unwrap();
-            });
-            window.render_frame(cx);
-
-            let check_clearance = |c: &KLineChart, pane: &PaneId, lo: f64, hi: f64, inv: bool| {
-                let rects = c.pane_rects().unwrap();
-                let rect = rects.iter().find(|(id, _)| id == pane).unwrap().1;
-                let top = f32::from(rect.origin.y) as f64;
-                let bottom = top + f32::from(rect.size.height) as f64;
-                let y_hi = c.value_to_y(pane, hi).unwrap();
-                let y_lo = c.value_to_y(pane, lo).unwrap();
-                if inv {
-                    assert!(
-                        y_lo - top >= expected_ext_clearance - 0.5,
-                        "inverted {pane}: low clearance {} < {expected_ext_clearance}",
-                        y_lo - top
-                    );
-                    assert!(
-                        bottom - y_hi >= expected_ext_clearance - 0.5,
-                        "inverted {pane}: high clearance {} < {expected_ext_clearance}",
-                        bottom - y_hi
-                    );
-                } else {
-                    assert!(
-                        y_hi - top >= expected_ext_clearance - 0.5,
-                        "{pane}: high clearance {} < {expected_ext_clearance}",
-                        y_hi - top
-                    );
-                    assert!(
-                        bottom - y_lo >= expected_ext_clearance - 0.5,
-                        "{pane}: low clearance {} < {expected_ext_clearance}",
-                        bottom - y_lo
-                    );
-                }
-            };
-
-            // Linear normal mode on both main and short rsi subpane.
-            chart.read_with(cx, |c, _| {
-                check_clearance(c, &PaneId::Main, vis_low, vis_high, false);
-                check_clearance(c, &rsi_pane, 25.0, 75.0, false);
-            });
-
-            // Inverted mode.
-            chart.update(cx, |c, cx| {
-                c.try_set_pane_inverted(&PaneId::Main, true, cx).unwrap();
-                c.try_set_pane_inverted(&rsi_pane, true, cx).unwrap();
-                c.try_autoscale_panes(0.0, cx).unwrap();
-            });
-            window.render_frame(cx);
-            chart.read_with(cx, |c, _| {
-                check_clearance(c, &PaneId::Main, vis_low, vis_high, true);
-                check_clearance(c, &rsi_pane, 25.0, 75.0, true);
-            });
-
-            // Logarithmic mode (normal direction).
-            chart.update(cx, |c, cx| {
-                c.try_set_pane_inverted(&PaneId::Main, false, cx).unwrap();
-                c.try_set_pane_scale_mode(
-                    &PaneId::Main,
-                    gpui_klinechart::core::ValueScaleMode::Logarithmic,
-                    cx,
-                )
-                .unwrap();
-                c.try_autoscale_panes(0.0, cx).unwrap();
-            });
-            window.render_frame(cx);
-            chart.read_with(cx, |c, _| {
-                check_clearance(c, &PaneId::Main, vis_low, vis_high, false);
-            });
-
-            // Back to linear with MarksPrimitive (AboveBar + BelowBar + TimescaleMark).
-            marks
-                .borrow_mut()
-                .try_set_bar_marks(vec![
-                    BarMark {
-                        id: "b-hi".to_owned(),
-                        timestamp: bars[10].timestamp,
-                        position: MarkPosition::AboveBar,
-                        shape: MarkShape::ArrowDown,
-                        color: None,
-                        size: 12.0,
-                        text: Some("SELL".to_owned()),
-                        tooltip: None,
-                    },
-                    BarMark {
-                        id: "b-lo".to_owned(),
-                        timestamp: bars[15].timestamp,
-                        position: MarkPosition::BelowBar,
-                        shape: MarkShape::ArrowUp,
-                        color: None,
-                        size: 12.0,
-                        text: Some("BUY".to_owned()),
-                        tooltip: None,
-                    },
-                ])
-                .unwrap();
-            marks
-                .borrow_mut()
-                .try_set_timescale_marks(vec![TimescaleMark {
-                    id: "t-1".to_owned(),
-                    timestamp: bars[20].timestamp,
-                    label: "E".to_owned(),
-                    color: None,
-                    tooltip: None,
-                    priority: 5,
-                }])
-                .unwrap();
-            chart.update(cx, |c, cx| {
-                c.try_set_pane_scale_mode(
-                    &PaneId::Main,
-                    gpui_klinechart::core::ValueScaleMode::Linear,
-                    cx,
-                )
-                .unwrap();
-                c.try_add_primitive(Box::new(marks.clone()), cx).unwrap();
-                c.try_autoscale_panes(0.0, cx).unwrap();
-            });
-            window.render_frame(cx);
-            let line_h = f64::from((style.label_font_size - 1.0).max(9.0) * 1.25);
-            let expected_mark_margin = (12.0 + 10.0 + line_h + 2.0).ceil();
-            chart.read_with(cx, |c, _| {
-                let rects = c.pane_rects().unwrap();
-                let rect = rects.iter().find(|(id, _)| *id == PaneId::Main).unwrap().1;
-                let top = f32::from(rect.origin.y) as f64;
-                let bottom = top + f32::from(rect.size.height) as f64;
-                let y_hi = c.value_to_y(&PaneId::Main, vis_high).unwrap();
-                let y_lo = c.value_to_y(&PaneId::Main, vis_low).unwrap();
-                assert!(
-                    y_hi - top >= expected_mark_margin - 0.5,
-                    "expected mark top clearance >= {expected_mark_margin}, got {}",
-                    y_hi - top
-                );
-                assert!(
-                    bottom - y_lo >= expected_mark_margin - 0.5,
-                    "expected mark bottom clearance >= {expected_mark_margin}, got {}",
-                    bottom - y_lo
-                );
-            });
-        })
-        .unwrap();
-    }
-
-    #[gpui_kit::test]
     fn shapes_selection_and_draft_drawing_tint_value_and_time_axes(cx: &mut TestAppContext) {
         let bars: Vec<Bar> = (0..40)
             .map(|i| {
@@ -1806,178 +1502,17 @@ mod batch2_entity_tests {
     }
 }
 
-#[cfg(feature = "volume-profile")]
-mod volume_profile_entity_tests {
-    use std::cell::RefCell;
-    use std::rc::Rc;
-
-    use gpui_kit::test::{TestSupportExt as _, TestWindowExt as _};
-    use gpui_kit::{
-        AppContext as _, Context, Entity, InteractiveElement as _, IntoElement, ParentElement as _,
-        Render, Styled as _, TestAppContext, Window, div, px, size,
-    };
-    use gpui_klinechart::core::{Bar, ValueScaleMode, ValueSeries};
-    use gpui_klinechart::{ChartStyle, KLineChart, LineStyle, PaneId, SeriesStyle};
-
-    use gpui_klinechart_overlays::{
-        VolumeProfilePlacement, VolumeProfilePrimitive, VolumeProfileScope,
-    };
-
-    struct Host {
-        chart: Entity<KLineChart>,
-    }
-
-    impl Render for Host {
-        fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-            div()
-                .id("vpvr-host")
-                .test_support()
-                .size_full()
-                .child(self.chart.clone())
-        }
-    }
-
-    #[gpui_kit::test]
-    fn volume_profile_renders_across_scales_scopes_themes_and_poc_tag(cx: &mut TestAppContext) {
-        let bars: Vec<Bar> = (0..80)
-            .map(|i| {
-                let c = 100.0 + (i as f64 * 0.15).sin() * 6.0 + i as f64 * 0.25;
-                Bar::new(
-                    1_700_000_000_000 + i * 500,
-                    c - 0.3,
-                    c + 1.5,
-                    c - 1.2,
-                    c + 0.4,
-                    800.0 + (i as f64 * 0.3).cos().abs() * 1_500.0,
-                )
-                .unwrap()
-            })
-            .collect();
-
-        let vp = Rc::new(RefCell::new(VolumeProfilePrimitive::new()));
-        {
-            let mut v = vp.borrow_mut();
-            let mut style = v.style().clone();
-            style.show_poc_axis_tag = true;
-            style.row_count = 16;
-            v.try_set_style(style).unwrap();
-        }
-
-        let chart = cx.update(|cx| {
-            let chart = cx.new(|_| KLineChart::new());
-            chart.update(cx, |chart, cx| {
-                chart.try_add_primitive(Box::new(vp.clone()), cx).unwrap();
-            });
-            chart
-        });
-
-        let w_chart = chart.clone();
-        let window = cx.open_window(size(px(900.0), px(540.0)), move |_, _| Host {
-            chart: w_chart,
-        });
-        let win: gpui_kit::AnyWindowHandle = window.into();
-        win.update(cx, |_, window, cx| {
-            // 1. Empty store renders cleanly.
-            window.render_frame(cx);
-
-            // 2. Populated bars in Linear / Right + POC tag.
-            chart.update(cx, |chart, cx| {
-                chart.try_set_bars(&bars, 0.08, cx).unwrap();
-            });
-            window.render_frame(cx);
-            let poc_quads = window.painted_quads().len();
-            assert!(poc_quads > 0);
-            let sf = window.scale_factor();
-            let expected_poc_bg: gpui_kit::Background =
-                gpui_kit::Hsla::from(gpui_kit::rgba(0xf59e_0bff)).into();
-            let poc_color_tag_count = window
-                .painted_quads()
-                .iter()
-                .filter(|q| {
-                    let qx = q.bounds.origin.x.0 / sf;
-                    let qw = q.bounds.size.width.0 / sf;
-                    let qh = q.bounds.size.height.0 / sf;
-                    q.background == expected_poc_bg
-                        && qx > 800.0
-                        && qw > 40.0
-                        && (16.0..=28.0).contains(&qh)
-                })
-                .count();
-            assert_eq!(
-                poc_color_tag_count, 1,
-                "expected 1 amber POC right-axis tag quad"
-            );
-
-            // 3. Logarithmic + Inverted + Left placement + Light theme.
-            vp.borrow_mut().set_placement(VolumeProfilePlacement::Left);
-            chart.update(cx, |chart, cx| {
-                chart
-                    .try_set_pane_scale_mode(&PaneId::Main, ValueScaleMode::Logarithmic, cx)
-                    .unwrap();
-                chart
-                    .try_set_pane_inverted(&PaneId::Main, true, cx)
-                    .unwrap();
-                chart.try_set_style(ChartStyle::light(), cx).unwrap();
-                chart.invalidate_primitives(cx);
-            });
-            window.render_frame(cx);
-
-            // 4. Fixed Range and Sessions scopes.
-            vp.borrow_mut()
-                .try_set_profile_scope(VolumeProfileScope::Range {
-                    start: bars[10].timestamp,
-                    end: bars[45].timestamp,
-                })
-                .unwrap();
-            chart.update(cx, |chart, cx| {
-                chart
-                    .try_set_pane_inverted(&PaneId::Main, false, cx)
-                    .unwrap();
-                chart
-                    .try_set_pane_scale_mode(&PaneId::Main, ValueScaleMode::Linear, cx)
-                    .unwrap();
-                chart.invalidate_primitives(cx);
-            });
-            window.render_frame(cx);
-
-            vp.borrow_mut()
-                .try_set_profile_scope(VolumeProfileScope::Sessions(vec![
-                    (bars[0].timestamp, bars[25].timestamp),
-                    (bars[30].timestamp, bars[60].timestamp),
-                ]))
-                .unwrap();
-            chart.update(cx, |chart, cx| {
-                chart.invalidate_primitives(cx);
-            });
-            window.render_frame(cx);
-
-            // 5. Pure scalar main series mode cleanly no-ops.
-            let mut scalar = ValueSeries::new();
-            let pts: Vec<(i64, Option<f64>)> =
-                bars.iter().map(|b| (b.timestamp, Some(b.close))).collect();
-            scalar.try_replace_all(&pts).unwrap();
-            chart.update(cx, |chart, cx| {
-                chart
-                    .try_set_main_series(scalar, SeriesStyle::Line(LineStyle::default()), 0.05, cx)
-                    .unwrap();
-            });
-            window.render_frame(cx);
-        })
-        .unwrap();
-    }
-}
-
 mod builders_and_serde_tests {
-    #[cfg(any(feature = "price-line", feature = "shapes", feature = "volume-profile"))]
+    #[cfg(any(feature = "price-line", feature = "shapes"))]
     use gpui_klinechart::Color;
     #[cfg(any(feature = "price-line", feature = "shapes"))]
     use gpui_klinechart::LinePattern;
 
     #[test]
-    #[cfg(all(feature = "price-line", feature = "shapes", feature = "volume-profile"))]
+    #[cfg(all(feature = "price-line", feature = "shapes"))]
     fn overlay_builders_set_fields() {
         use gpui_klinechart_overlays::{
-            PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeKind, ShapeStyle, VolumeProfileStyle,
+            PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeKind, ShapeStyle,
         };
 
         let c = Color::from_rgb_hex(0x22c55e);
@@ -2017,75 +1552,25 @@ mod builders_and_serde_tests {
         assert!(entity.locked);
         assert!(!entity.visible);
         assert!(entity.include_in_autoscale);
-
-        let vp = VolumeProfileStyle::default()
-            .with_row_count(32)
-            .with_width_ratio(0.45)
-            .with_value_area_percent(68.0)
-            .with_show_up_down_split(false)
-            .with_show_poc_line(false)
-            .with_show_value_area(false)
-            .with_show_value_area_lines(false)
-            .with_show_poc_axis_tag(true)
-            .with_up_color(c)
-            .with_down_color(Color::from_rgb_hex(0xef4444))
-            .with_poc_color(Color::from_rgb_hex(0xf59e0b))
-            .with_row_gap(2.0);
-        assert_eq!(vp.row_count, 32);
-        assert_eq!(vp.width_ratio, 0.45);
-        assert_eq!(vp.value_area_percent, 68.0);
-        assert!(!vp.show_up_down_split);
-        assert!(!vp.show_poc_line);
-        assert!(!vp.show_value_area);
-        assert!(!vp.show_value_area_lines);
-        assert!(vp.show_poc_axis_tag);
-        assert_eq!(vp.up_color, Some(c));
-        assert_eq!(vp.down_color, Some(Color::from_rgb_hex(0xef4444)));
-        assert_eq!(vp.poc_color, Some(Color::from_rgb_hex(0xf59e0b)));
-        assert_eq!(vp.row_gap, 2.0);
     }
 
     #[cfg(all(
         feature = "serde",
-        feature = "background",
-        feature = "watermark",
         feature = "legend",
         feature = "price-line",
         feature = "marks",
         feature = "shapes",
-        feature = "trading",
-        feature = "volume-profile"
+        feature = "trading"
     ))]
     #[test]
     fn overlay_types_round_trip_json() {
         use gpui_klinechart_overlays::{
-            BackgroundBand, BarMark, DrawingTool, ExecutionMark, LegendLayout, MarkPosition,
-            MarkShape, OrderLine, PositionLine, PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeKind,
-            ShapeStyle, TimescaleMark, TradeSide, VolumeProfileBin, VolumeProfilePlacement,
-            VolumeProfileScope, VolumeProfileSnapshot, VolumeProfileStyle, WatermarkAnchor,
-            WatermarkLine,
+            BarMark, DrawingTool, ExecutionMark, LegendLayout, MarkPosition, MarkShape, OrderLine,
+            PositionLine, PriceLineSpec, ShapeAnchor, ShapeEntity, ShapeKind, ShapeStyle,
+            TimescaleMark, TradeSide,
         };
 
         let c = Color::from_rgb_hex(0x38bdf8);
-
-        let band = BackgroundBand::new(10, 20, c);
-        assert_eq!(
-            serde_json::from_str::<BackgroundBand>(&serde_json::to_string(&band).unwrap()).unwrap(),
-            band
-        );
-
-        let wm = WatermarkLine::new("BTCUSDT", 24.0);
-        assert_eq!(
-            serde_json::from_str::<WatermarkLine>(&serde_json::to_string(&wm).unwrap()).unwrap(),
-            wm
-        );
-        assert_eq!(
-            serde_json::from_str::<WatermarkAnchor>(
-                &serde_json::to_string(&WatermarkAnchor::BottomRight).unwrap()
-            )
-            .unwrap(),
-            WatermarkAnchor::BottomRight
-        );
 
         assert_eq!(
             serde_json::from_str::<LegendLayout>(
@@ -2169,53 +1654,6 @@ mod builders_and_serde_tests {
         assert_eq!(
             serde_json::from_str::<ExecutionMark>(&serde_json::to_string(&exec).unwrap()).unwrap(),
             exec
-        );
-
-        assert_eq!(
-            serde_json::from_str::<VolumeProfilePlacement>(
-                &serde_json::to_string(&VolumeProfilePlacement::Left).unwrap()
-            )
-            .unwrap(),
-            VolumeProfilePlacement::Left
-        );
-        let scope = VolumeProfileScope::Sessions(vec![(0, 100), (200, 300)]);
-        assert_eq!(
-            serde_json::from_str::<VolumeProfileScope>(&serde_json::to_string(&scope).unwrap())
-                .unwrap(),
-            scope
-        );
-        let vp_style = VolumeProfileStyle::default().with_row_count(16);
-        assert_eq!(
-            serde_json::from_str::<VolumeProfileStyle>(&serde_json::to_string(&vp_style).unwrap())
-                .unwrap(),
-            vp_style
-        );
-        assert_eq!(
-            serde_json::from_str::<VolumeProfileStyle>("{}").unwrap(),
-            VolumeProfileStyle::default()
-        );
-        let snap = gpui_klinechart_overlays::compute_volume_profile(
-            &{
-                let mut s = gpui_klinechart::core::BarStore::new();
-                s.try_append(
-                    gpui_klinechart::core::Bar::new(100, 10.0, 12.0, 9.0, 11.0, 50.0).unwrap(),
-                )
-                .unwrap();
-                s
-            },
-            0..1,
-            4,
-            70.0,
-        )
-        .unwrap();
-        let snap_round: VolumeProfileSnapshot =
-            serde_json::from_str(&serde_json::to_string(&snap).unwrap()).unwrap();
-        assert_eq!(snap_round, snap);
-        let bin: VolumeProfileBin = snap.bins[0];
-        assert_eq!(
-            serde_json::from_str::<VolumeProfileBin>(&serde_json::to_string(&bin).unwrap())
-                .unwrap(),
-            bin
         );
     }
 }

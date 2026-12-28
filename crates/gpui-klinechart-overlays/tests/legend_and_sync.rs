@@ -338,10 +338,10 @@ mod legend_entity_tests {
     }
 
     #[gpui_kit::test]
-    fn history_prepend_with_macd_kdj_vwap_preserves_viewport_and_view_filter(
+    fn history_prepend_with_macd_kdj_ema_preserves_viewport_and_view_filter(
         cx: &mut TestAppContext,
     ) {
-        use gpui_klinechart_indicators::{IndicatorOverlayController, Kdj, Macd, Vwap};
+        use gpui_klinechart_indicators::{Ema, IndicatorOverlayController, Kdj, Macd};
 
         struct Host {
             chart: Entity<KLineChart>,
@@ -378,12 +378,7 @@ mod legend_entity_tests {
             chart.update(cx, |chart, cx| {
                 chart.try_set_bars(&archive[240..], 0.08, cx).unwrap();
                 indicators
-                    .try_add_indicator(
-                        chart,
-                        Box::new(Vwap::try_with_reset_interval(86_400_000).unwrap()),
-                        PaneId::Main,
-                        cx,
-                    )
+                    .try_add_indicator(chart, Box::new(Ema::new(20).unwrap()), PaneId::Main, cx)
                     .unwrap();
                 indicators
                     .try_add_indicator(

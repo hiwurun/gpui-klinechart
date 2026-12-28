@@ -1,7 +1,7 @@
 //! Intraday time-sharing chart example demonstrating native mirrored dual-axis
 //! scaling (`Right` = Price `Linear`, `Left` = `Chg %` `Percentage` anchored
 //! at `PREV_CLOSE`, synchronized on zoom/pan/reset) alongside
-//! `IndicatorOverlayController` (`Vwap` + `Volume`), `PriceLinePrimitive`,
+//! `IndicatorOverlayController` (`Ema` + `Volume`), `PriceLinePrimitive`,
 //! and `LegendPrimitive`.
 //!
 //! Includes a toggle button to switch between mirrored dual-axis and
@@ -20,7 +20,7 @@ use gpui_klinechart::{
     AreaStyle, ChartStyle, Color, KLineChart, LinePattern, LineStyle, MainSeriesStyle, PaneId,
     SeriesAppearance, SeriesStyle, TrendPalette, ValueScaleId,
 };
-use gpui_klinechart_indicators::{IndicatorId, IndicatorOverlayController, Volume, Vwap};
+use gpui_klinechart_indicators::{Ema, IndicatorId, IndicatorOverlayController, Volume};
 use gpui_klinechart_overlays::{
     LegendAnchor, LegendPrimitive, LegendStyle, PriceLineId, PriceLineLabelAlign,
     PriceLinePrimitive, PriceLineSpec,
@@ -41,7 +41,7 @@ const VOLUME_PANE_WEIGHT: f64 = 0.28;
 struct IntradayTimeSharingView {
     chart: Entity<KLineChart>,
     indicators: IndicatorOverlayController,
-    vwap_id: IndicatorId,
+    ema_id: IndicatorId,
     main_legend: Rc<RefCell<LegendPrimitive>>,
     volume_legend: Rc<RefCell<LegendPrimitive>>,
     price_lines: Rc<RefCell<PriceLinePrimitive>>,
@@ -49,9 +49,9 @@ struct IntradayTimeSharingView {
     dark: bool,
     red_up: bool,
     dual_axis: bool,
-    vwap_visible: bool,
+    ema_visible: bool,
     last_bar: Bar,
-    last_vwap: Option<f64>,
+    last_ema: Option<f64>,
     bar_count: usize,
     live_step: usize,
 }
@@ -97,7 +97,7 @@ impl IntradayTimeSharingView {
             .expect("valid prev close line");
 
         let mut indicators = IndicatorOverlayController::new();
-        let mut vwap_id = None;
+        let mut ema_id = None;
         let chart = cx.new(|_| KLineChart::new());
 
         chart.update(cx, |chart, cx| {
@@ -122,19 +122,24 @@ impl IntradayTimeSharingView {
                     .expect("set linear scale mode");
                 configure_dual_axis(chart, true, cx);
 
-                let added_vwap = indicators
-                    .try_add_indicator(chart, Box::new(Vwap::new()), PaneId::Main, cx)
-                    .expect("add vwap");
+                let added_ema = indicators
+                    .try_add_indicator(
+                        chart,
+                        Box::new(Ema::new(20).expect("valid ema")),
+                        PaneId::Main,
+                        cx,
+                    )
+                    .expect("add ema");
                 indicators
                     .try_set_plot_appearance(
                         chart,
-                        added_vwap,
-                        "vwap",
-                        build_vwap_appearance(dark),
+                        added_ema,
+                        "ema",
+                        build_ema_appearance(dark),
                         cx,
                     )
-                    .expect("style vwap");
-                vwap_id = Some(added_vwap);
+                    .expect("style ema");
+                ema_id = Some(added_ema);
 
                 indicators
                     .try_add_indicator(chart, Box::new(Volume::new()), volume_pane.clone(), cx)
@@ -156,13 +161,13 @@ impl IntradayTimeSharingView {
             });
         });
 
-        let vwap_id = vwap_id.expect("vwap mounted");
-        let last_vwap = latest_vwap_value(&indicators, vwap_id);
+        let ema_id = ema_id.expect("ema mounted");
+        let last_ema = latest_ema_value(&indicators, ema_id);
 
         Self {
             chart,
             indicators,
-            vwap_id,
+            ema_id,
             main_legend,
             volume_legend,
             price_lines,
@@ -170,9 +175,9 @@ impl IntradayTimeSharingView {
             dark,
             red_up,
             dual_axis: true,
-            vwap_visible: true,
+            ema_visible: true,
             last_bar: initial_last,
-            last_vwap,
+            last_ema,
             bar_count,
             live_step: 0,
         }
@@ -181,7 +186,7 @@ impl IntradayTimeSharingView {
     fn apply_visual_theme(&mut self, cx: &mut Context<Self>) {
         let style = build_chart_style(self.dark, self.red_up);
         let area_style = build_main_area_style(self.dark, self.red_up, self.last_bar.close);
-        let vwap_appearance = build_vwap_appearance(self.dark);
+        let ema_appearance = build_ema_appearance(self.dark);
         let legend_style = build_legend_style(self.dark);
         let prev_close_spec = build_prev_close_spec(self.dark);
 
@@ -198,7 +203,7 @@ impl IntradayTimeSharingView {
             .try_update(self.prev_close_line_id, prev_close_spec)
             .expect("update prev close line");
 
-        let vwap_id = self.vwap_id;
+        let ema_id = self.ema_id;
         self.chart.update(cx, |chart, cx| {
             chart.batch(cx, |chart, cx| {
                 chart.try_set_style(style, cx).expect("valid chart style");
@@ -206,8 +211,8 @@ impl IntradayTimeSharingView {
                     .try_set_main_series_style(area_style, cx)
                     .expect("valid area main series style");
                 self.indicators
-                    .try_set_plot_appearance(chart, vwap_id, "vwap", vwap_appearance, cx)
-                    .expect("update vwap appearance");
+                    .try_set_plot_appearance(chart, ema_id, "ema", ema_appearance, cx)
+                    .expect("update ema appearance");
                 chart.invalidate_primitives(cx);
             });
         });
@@ -236,14 +241,14 @@ impl IntradayTimeSharingView {
         cx.notify();
     }
 
-    fn toggle_vwap(&mut self, _: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        self.vwap_visible = !self.vwap_visible;
-        let vwap_id = self.vwap_id;
-        let visible = self.vwap_visible;
+    fn toggle_ema(&mut self, _: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        self.ema_visible = !self.ema_visible;
+        let ema_id = self.ema_id;
+        let visible = self.ema_visible;
         self.chart.update(cx, |chart, cx| {
             self.indicators
-                .try_set_indicator_visible(chart, vwap_id, visible, cx)
-                .expect("toggle vwap visibility");
+                .try_set_indicator_visible(chart, ema_id, visible, cx)
+                .expect("toggle ema visibility");
         });
         cx.notify();
     }
@@ -276,7 +281,7 @@ impl IntradayTimeSharingView {
         self.live_step = self.live_step.saturating_add(1);
         self.last_bar = next_bar;
         self.bar_count = self.bar_count.saturating_add(1);
-        self.last_vwap = latest_vwap_value(&self.indicators, self.vwap_id);
+        self.last_ema = latest_ema_value(&self.indicators, self.ema_id);
         cx.notify();
     }
 }
@@ -325,7 +330,7 @@ impl Render for IntradayTimeSharingView {
                 .for_values(self.last_bar.close, PREV_CLOSE)
                 .to_rgba_u32(),
         );
-        let vwap_color = rgba(vwap_amber(self.dark).to_rgba_u32());
+        let ema_color = rgba(ema_amber(self.dark).to_rgba_u32());
         let active_bg = if self.dark {
             rgba(Color::from_rgb_hex(0x1e293b).to_rgba_u32())
         } else {
@@ -336,8 +341,8 @@ impl Render for IntradayTimeSharingView {
         let delta_text = format!("{delta:+.2}");
         let pct_text = format!("{pct:+.2}%");
         let prev_text = format!("{PREV_CLOSE:.2}");
-        let vwap_text = self
-            .last_vwap
+        let ema_text = self
+            .last_ema
             .filter(|v| v.is_finite())
             .map_or_else(|| "—".to_owned(), |v| format!("{v:.2}"));
         let session_meta = format!(
@@ -351,10 +356,10 @@ impl Render for IntradayTimeSharingView {
         } else {
             "Axis: Single"
         };
-        let vwap_label = if self.vwap_visible {
-            "VWAP: On"
+        let ema_label = if self.ema_visible {
+            "EMA: On"
         } else {
-            "VWAP: Off"
+            "EMA: Off"
         };
         let trend_label = if self.red_up {
             "Trend: Red↑"
@@ -434,12 +439,12 @@ impl Render for IntradayTimeSharingView {
                                     .items_baseline()
                                     .gap(px(4.0))
                                     .text_size(px(12.0))
-                                    .child(div().text_color(muted).child("VWAP"))
+                                    .child(div().text_color(muted).child("EMA"))
                                     .child(
                                         div()
                                             .font_weight(FontWeight::MEDIUM)
-                                            .text_color(vwap_color)
-                                            .child(vwap_text),
+                                            .text_color(ema_color)
+                                            .child(ema_text),
                                     ),
                             )
                             .child(
@@ -473,13 +478,13 @@ impl Render for IntradayTimeSharingView {
                                 cx.listener(Self::toggle_scale),
                             ))
                             .child(button(
-                                "toggle-vwap",
-                                vwap_label,
-                                self.vwap_visible,
+                                "toggle-ema",
+                                ema_label,
+                                self.ema_visible,
                                 border.into(),
                                 active_bg.into(),
                                 text.into(),
-                                cx.listener(Self::toggle_vwap),
+                                cx.listener(Self::toggle_ema),
                             ))
                             .child(button(
                                 "toggle-trend",
@@ -557,7 +562,7 @@ fn trend_palette(dark: bool, red_up: bool) -> TrendPalette {
     }
 }
 
-fn vwap_amber(dark: bool) -> Color {
+fn ema_amber(dark: bool) -> Color {
     if dark {
         Color::from_rgb_hex(0xf59e0b)
     } else {
@@ -593,9 +598,9 @@ fn build_main_area_style(dark: bool, red_up: bool, last_close: f64) -> MainSerie
     MainSeriesStyle::Scalar(SeriesStyle::Area(area))
 }
 
-fn build_vwap_appearance(dark: bool) -> SeriesAppearance {
+fn build_ema_appearance(dark: bool) -> SeriesAppearance {
     let mut line = LineStyle::default();
-    line.color = vwap_amber(dark);
+    line.color = ema_amber(dark);
     line.width = 1.6;
     SeriesAppearance::Explicit(SeriesStyle::Line(line))
 }
@@ -643,10 +648,10 @@ fn build_prev_close_spec(dark: bool) -> PriceLineSpec {
         .with_include_in_autoscale(true)
 }
 
-fn latest_vwap_value(indicators: &IndicatorOverlayController, vwap_id: IndicatorId) -> Option<f64> {
+fn latest_ema_value(indicators: &IndicatorOverlayController, ema_id: IndicatorId) -> Option<f64> {
     indicators
         .manager()
-        .get_by_id(vwap_id)
+        .get_by_id(ema_id)
         .and_then(|ind| ind.plots().first())
         .and_then(|plot| plot.values().last().copied().flatten())
 }

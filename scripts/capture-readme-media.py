@@ -7,7 +7,7 @@ Reuses `DriverSession`, `build_examples`, and `cargo_target_dir` from
 
 Usage:
     python3 scripts/capture-readme-media.py
-    python3 scripts/capture-readme-media.py --only hero,watchlist
+    python3 scripts/capture-readme-media.py --only hero,depth
     python3 scripts/capture-readme-media.py --skip-build
 """
 
@@ -311,58 +311,10 @@ def capture_trading_orders(binary: pathlib.Path) -> None:
     encode_gif(WORK_DIR / "trading", OUT_DIR / "trading-orders.gif", width=1280, fps=12, max_colors=256)
 
 
-def capture_multi_chart_sync(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1280, 800), timeout_s=30.0) as session:
-        box = session.find_bounds("chart-host")
-
-        def prep(s: Any) -> None:
-            s.click_id("toggle-live")
-            s.move_xy(*_pt(box, 0.48, 0.28))
-
-        _capture_png("multi_chart_sync", session, "multi-chart-sync.png", prepare=prep)
-
-
-def capture_volume_profile(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1200, 760), timeout_s=30.0) as session:
-        def prep(s: Any) -> None:
-            s.click_id("play")
-
-        _capture_png("volume_profile", session, "volume-profile.png", prepare=prep)
-
-
-def capture_watchlist_sparklines(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1040, 620), timeout_s=30.0) as session:
-        session.find_bounds("watchlist-host")
-        _capture_png("watchlist_sparklines", session, "watchlist-sparklines.png")
-
-
-def capture_annotations_and_bands(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1200, 760), timeout_s=30.0) as session:
-        _capture_png("annotations_and_bands", session, "annotations-and-bands.png")
-
-
-def capture_market_treemap(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1200, 740), timeout_s=30.0) as session:
-        session.find_bounds("treemap-chart-host")
-        _capture_png("market_treemap", session, "market-treemap.png")
-
-
-def capture_equity_curve(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1200, 740), timeout_s=30.0) as session:
-        session.find_bounds("toggle-theme")
-        _capture_png("equity_curve", session, "equity-curve.png")
-
-
 def capture_orderbook_depth(binary: pathlib.Path) -> None:
     with ve.DriverSession(binary, (1200, 720), timeout_s=30.0) as session:
         session.find_bounds("toggle-theme")
         _capture_png("orderbook_depth", session, "orderbook-depth.png")
-
-
-def capture_returns_heatmap(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1200, 620), timeout_s=30.0) as session:
-        session.find_bounds("heatmap-chart-host")
-        _capture_png("returns_heatmap", session, "returns-heatmap.png")
 
 
 def capture_term_structure(binary: pathlib.Path) -> None:
@@ -382,22 +334,6 @@ def capture_option_payoff(binary: pathlib.Path) -> None:
         _capture_png("option_payoff", session, "option-payoff.png", prepare=prep)
 
 
-def capture_portfolio_allocation(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1180, 700), timeout_s=30.0) as session:
-        session.find_bounds("toggle-theme")
-        _capture_png("portfolio_allocation", session, "portfolio-allocation.png")
-
-
-def capture_return_distribution(binary: pathlib.Path) -> None:
-    with ve.DriverSession(binary, (1180, 720), timeout_s=30.0) as session:
-        box = session.find_bounds("distribution-chart-host")
-
-        def prep(s: Any) -> None:
-            s.move_xy(box[0] + box[2] * 0.45, box[1] + box[3] * 0.62)
-
-        _capture_png("return_distribution", session, "return-distribution.png", prepare=prep)
-
-
 def capture_intraday_timesharing(binary: pathlib.Path) -> None:
     with ve.DriverSession(binary, (1180, 720), timeout_s=30.0) as session:
         session.find_bounds("chart-host")
@@ -408,18 +344,9 @@ TASKS: list[tuple[str, str, Callable[[pathlib.Path], None]]] = [
     ("hero", "full_kline", capture_hero),
     ("drawing", "drawing_tools", capture_drawing_tools),
     ("trading", "trading_orders", capture_trading_orders),
-    ("multi_chart_sync", "multi_chart_sync", capture_multi_chart_sync),
-    ("volume_profile", "volume_profile", capture_volume_profile),
-    ("watchlist", "watchlist_sparklines", capture_watchlist_sparklines),
-    ("annotations", "annotations_and_bands", capture_annotations_and_bands),
-    ("treemap", "market_treemap", capture_market_treemap),
-    ("equity", "equity_curve", capture_equity_curve),
     ("depth", "orderbook_depth", capture_orderbook_depth),
-    ("heatmap", "returns_heatmap", capture_returns_heatmap),
     ("term_structure", "term_structure", capture_term_structure),
     ("option_payoff", "option_payoff", capture_option_payoff),
-    ("portfolio_allocation", "portfolio_allocation", capture_portfolio_allocation),
-    ("return_distribution", "return_distribution", capture_return_distribution),
     ("intraday_timesharing", "intraday_timesharing", capture_intraday_timesharing),
 ]
 

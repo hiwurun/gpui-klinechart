@@ -43,25 +43,6 @@ impl fmt::Display for ShapeId {
     }
 }
 
-/// Stable identifier assigned to a registered band fill in
-/// `BandFillPrimitive`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct BandFillId(pub(crate) u64);
-
-impl BandFillId {
-    /// Returns the raw numeric identifier.
-    #[must_use]
-    pub const fn get(self) -> u64 {
-        self.0
-    }
-}
-
-impl fmt::Display for BandFillId {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{}", self.0)
-    }
-}
-
 /// Concrete errors returned by fallible overlay constructors and mutations.
 ///
 /// Every fallible API in `gpui-klinechart-overlays` validates all inputs before
@@ -69,16 +50,6 @@ impl fmt::Display for BandFillId {
 #[derive(Debug, Clone, PartialEq, Error)]
 #[non_exhaustive]
 pub enum OverlayError {
-    /// Time interval or background band does not satisfy `start < end`.
-    #[error("time band {index} must satisfy start < end, got {start}..{end}")]
-    InvalidBand {
-        /// Zero-based index of the offending band in the input slice.
-        index: usize,
-        /// Start timestamp of the offending band.
-        start: i64,
-        /// End timestamp of the offending band.
-        end: i64,
-    },
     /// Floating-point field is `NaN` or infinite.
     #[error("overlay field {field} must be finite, got {value}")]
     InvalidFiniteValue {
@@ -142,12 +113,6 @@ pub enum OverlayError {
     ShapeNotFound {
         /// Missing shape identifier.
         shape_id: ShapeId,
-    },
-    /// Band fill identifier does not exist in `BandFillPrimitive`.
-    #[error("band fill {band_id} is not registered")]
-    BandFillNotFound {
-        /// Missing band fill identifier.
-        band_id: BandFillId,
     },
     /// Subpane identifier is empty or whitespace-only.
     #[error("invalid pane id {pane_id:?}: must not be empty or whitespace-only")]

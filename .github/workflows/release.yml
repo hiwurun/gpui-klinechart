@@ -75,14 +75,14 @@ jobs:
         shell: bash
         run: |
           cargo test -p gpui-klinechart-overlays --no-default-features
-          for feat in background watermark legend price-line marks shapes trading extremes band-fill volume-profile crosshair-action serde; do
+          for feat in legend price-line marks shapes trading crosshair-action serde; do
             cargo check -p gpui-klinechart-overlays --no-default-features --features "$feat"
           done
       - name: Charts Feature Matrix
         shell: bash
         run: |
           cargo test -p gpui-klinechart-charts --no-default-features
-          for feat in sparkline treemap equity depth heatmap term-structure payoff allocation distribution serde; do
+          for feat in depth term-structure payoff serde; do
             cargo check -p gpui-klinechart-charts --no-default-features --features "$feat"
           done
       - name: Doc tests

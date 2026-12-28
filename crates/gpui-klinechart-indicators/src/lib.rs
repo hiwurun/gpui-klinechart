@@ -14,62 +14,37 @@
 #![forbid(unsafe_op_in_unsafe_fn)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-mod adx;
-mod atr;
 mod boll;
 mod bridge;
-mod cci;
 #[cfg(feature = "chart")]
 mod chart;
-mod derived;
-mod donchian;
 mod ema;
-mod ichimoku;
 mod kdj;
-mod keltner;
 mod macd;
-mod obv;
 mod psar;
 mod rsi;
 mod sma;
-mod stoch_rsi;
-mod supertrend;
 mod volume;
-mod vwap;
-mod williams_r;
 
 #[cfg(test)]
 mod tests;
 
-use std::collections::VecDeque;
 use std::fmt;
 
 use gpui_klinechart_core::{BarStore, ValueConstraint};
 use thiserror::Error;
 
-pub use adx::Adx;
-pub use atr::Atr;
 pub use boll::Boll;
 pub use bridge::try_sync_plot_to_value_series;
-pub use cci::Cci;
 #[cfg(feature = "chart")]
 pub use chart::{IndicatorChartError, IndicatorOverlayController};
-pub use derived::{DerivedIndicator, SmoothingMethod, try_ema_series, try_sma_series};
-pub use donchian::Donchian;
 pub use ema::Ema;
-pub use ichimoku::Ichimoku;
 pub use kdj::Kdj;
-pub use keltner::KeltnerChannel;
 pub use macd::Macd;
-pub use obv::Obv;
 pub use psar::ParabolicSar;
 pub use rsi::Rsi;
 pub use sma::Sma;
-pub use stoch_rsi::StochRsi;
-pub use supertrend::SuperTrend;
 pub use volume::Volume;
-pub use vwap::{Vwap, VwapSessionBucket};
-pub use williams_r::WilliamsR;
 
 /// Errors returned by built-in indicator constructors and derived helpers.
 #[derive(Debug, Clone, PartialEq, Error)]
@@ -348,75 +323,6 @@ impl SyncState {
         self.record(store);
         update
     }
-}
-
-/// Computes rolling window `[i + 1 - period ..= i]` maximum (`is_max = true`)
-/// or minimum (`is_max = false`) in `O(N)` time using a monotonic deque.
-pub(crate) fn fill_rolling_extrema(
-    values: &[f64],
-    period: usize,
-    is_max: bool,
-    deque: &mut VecDeque<usize>,
-    out: &mut Vec<f64>,
-) {
-    debug_assert!(period >= 1, "rolling extrema period must be >= 1");
-    deque.clear();
-    out.clear();
-    out.reserve(values.len());
-    for (i, &v) in values.iter().enumerate() {
-        while let Some(&back) = deque.back() {
-            let dominated = if is_max {
-                values[back] <= v
-            } else {
-                values[back] >= v
-            };
-            if dominated {
-                deque.pop_back();
-            } else {
-                break;
-            }
-        }
-        deque.push_back(i);
-        if let Some(&front) = deque.front()
-            && i >= period
-            && front <= i - period
-        {
-            deque.pop_front();
-        }
-        out.push(values[*deque.front().expect("non-empty monotonic deque")]);
-    }
-}
-
-/// Scans `[end_index + 1 - period ..= end_index]` in `O(period)` time and
-/// returns `(highest_high, lowest_low)`, or `None` when inside warm-up.
-pub(crate) fn window_high_low(
-    highs: &[f64],
-    lows: &[f64],
-    end_index: usize,
-    period: usize,
-) -> Option<(f64, f64)> {
-    if end_index + 1 < period || end_index >= highs.len() || end_index >= lows.len() {
-        return None;
-    }
-    let start = end_index + 1 - period;
-    let mut hi = f64::NEG_INFINITY;
-    let mut lo = f64::INFINITY;
-    for i in start..=end_index {
-        hi = hi.max(highs[i]);
-        lo = lo.min(lows[i]);
-    }
-    Some((hi, lo))
-}
-
-/// Returns the midpoint `(highest_high + lowest_low) * 0.5` over `period` bars
-/// ending at `end_index`, or `None` when inside warm-up.
-pub(crate) fn window_midpoint(
-    highs: &[f64],
-    lows: &[f64],
-    end_index: usize,
-    period: usize,
-) -> Option<f64> {
-    window_high_low(highs, lows, end_index, period).map(|(hi, lo)| (hi + lo) * 0.5)
 }
 
 /// Owns multiple heterogeneous [`Indicator`] instances.

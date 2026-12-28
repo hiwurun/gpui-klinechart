@@ -17,11 +17,9 @@ use gpui_klinechart::{
 };
 use gpui_klinechart_indicators::{Boll, IndicatorOverlayController, Rsi, Volume};
 use gpui_klinechart_overlays::{
-    BackgroundBand, BackgroundBandsPrimitive, BandFillPrimitive, BandFillSpec, BarMark,
-    ExecutionMark, LegendPrimitive, MarkPosition, MarkShape, MarksPrimitive, OrderLine,
+    BarMark, ExecutionMark, LegendPrimitive, MarkPosition, MarkShape, MarksPrimitive, OrderLine,
     PositionLine, ShapeAnchor, ShapeEntity, ShapeKind, ShapeStyle, ShapesInteractionHelper,
-    ShapesPrimitive, TimescaleMark, TradeSide, TradingHit, TradingPrimitive, WatermarkLine,
-    WatermarkPrimitive,
+    ShapesPrimitive, TimescaleMark, TradeSide, TradingHit, TradingPrimitive,
 };
 
 struct FullShowcaseView {
@@ -41,26 +39,6 @@ impl FullShowcaseView {
         let mut rng = 0x1234_5678_9abc_def0_u64;
         let bars = build_bars(&mut rng, 180);
         let open_ref = bars.first().map_or(104.0, |b| b.open);
-
-        // Subtle single session window shading so candlesticks remain the clear focal point.
-        let bands = Rc::new(RefCell::new(BackgroundBandsPrimitive::new()));
-        bands
-            .borrow_mut()
-            .try_set_bands(&[BackgroundBand::new(
-                bars[56].timestamp,
-                bars[104].timestamp,
-                Color::rgba(0x58, 0xa6, 0xff, 16),
-            )])
-            .expect("valid background bands");
-
-        let watermark = Rc::new(RefCell::new(WatermarkPrimitive::new()));
-        watermark
-            .borrow_mut()
-            .try_set_lines(vec![
-                WatermarkLine::new("BTCUSDT · 5m", 32.0),
-                WatermarkLine::new("gpui-klinechart", 13.0),
-            ])
-            .expect("valid watermark lines");
 
         // Locate true swing points so bar marks point accurately at a dip and rally.
         let buy_idx = (70..118)
@@ -175,10 +153,6 @@ impl FullShowcaseView {
             .expect("valid execution");
         }
 
-        let band_fill = Rc::new(RefCell::new(
-            BandFillPrimitive::try_new(PaneId::Main).expect("valid pane"),
-        ));
-
         let main_legend = Rc::new(RefCell::new(LegendPrimitive::new()));
         main_legend
             .borrow_mut()
@@ -202,7 +176,7 @@ impl FullShowcaseView {
                 .try_set_bars(&bars, 0.08, cx)
                 .expect("demo bars are valid");
 
-            let boll_id = indicators
+            indicators
                 .try_add_indicator(
                     chart,
                     Box::new(Boll::new(20, 2.0).expect("valid boll")),
@@ -210,13 +184,6 @@ impl FullShowcaseView {
                     cx,
                 )
                 .expect("add boll");
-            let boll_up = indicators.series_id(boll_id, "upper").expect("boll upper");
-            let boll_lo = indicators.series_id(boll_id, "lower").expect("boll lower");
-            band_fill.borrow_mut().add(BandFillSpec::uniform(
-                boll_up,
-                boll_lo,
-                Color::rgba(0x38, 0xbd, 0xf8, 18),
-            ));
 
             indicators
                 .try_add_indicator(chart, Box::new(Volume::new()), PaneId::named("volume"), cx)
@@ -245,9 +212,6 @@ impl FullShowcaseView {
             // Give the right edge breathing room so order/position cards sit cleanly beside candles.
             let _ = chart.try_set_right_offset(12.0, cx);
 
-            chart.try_add_primitive(Box::new(bands), cx).unwrap();
-            chart.try_add_primitive(Box::new(watermark), cx).unwrap();
-            chart.try_add_primitive(Box::new(band_fill), cx).unwrap();
             chart.try_add_primitive(Box::new(marks), cx).unwrap();
             chart.try_add_primitive(Box::new(shapes), cx).unwrap();
             chart
@@ -457,7 +421,7 @@ impl Render for FullShowcaseView {
                                     .pl(px(6.0))
                                     .text_size(px(11.5))
                                     .text_color(muted)
-                                    .child("BOLL + Cloud · Volume · RSI(14) · Drawings · Trading"),
+                                    .child("BOLL · Volume · RSI(14) · Drawings · Trading"),
                             ),
                     )
                     .child(

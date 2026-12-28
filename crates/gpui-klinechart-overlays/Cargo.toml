@@ -7,24 +7,19 @@ repository.workspace = true
 readme.workspace = true
 keywords = ["gpui", "kline", "chart", "overlays", "trading"]
 categories = ["gui", "visualization", "finance"]
-description = "Official Primitive overlays for gpui-klinechart (background bands, watermark, legend, price lines, marks, shapes, trading, extremes, band fill, volume profile, crosshair action)"
+description = "Official Primitive overlays for gpui-klinechart (legend, price lines, marks, shapes, trading, crosshair action)"
 
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-default = ["background", "watermark", "legend", "price-line", "marks", "shapes", "trading", "extremes", "band-fill", "volume-profile", "crosshair-action"]
-background = []
-watermark = []
+default = ["legend", "price-line", "marks", "shapes", "trading", "crosshair-action"]
 legend = []
 price-line = []
 marks = []
 shapes = []
 trading = []
-extremes = []
-band-fill = []
-volume-profile = []
 crosshair-action = []
 serde = ["dep:serde", "gpui-klinechart/serde"]
 
@@ -41,18 +36,10 @@ serde_json.workspace = true
 
 [[example]]
 name = "full_kline"
-required-features = ["background", "watermark", "legend", "price-line", "marks", "shapes", "trading"]
+required-features = ["legend", "price-line", "marks", "shapes", "trading"]
 
 [[example]]
 name = "pane_legend"
-required-features = ["legend"]
-
-[[example]]
-name = "multi_chart_sync"
-required-features = ["legend"]
-
-[[example]]
-name = "history_pagination"
 required-features = ["legend"]
 
 [[example]]
@@ -62,22 +49,6 @@ required-features = ["shapes"]
 [[example]]
 name = "trading_orders"
 required-features = ["trading", "price-line", "crosshair-action"]
-
-[[example]]
-name = "annotations_and_bands"
-required-features = ["background", "watermark", "marks", "extremes", "band-fill"]
-
-[[example]]
-name = "volume_profile"
-required-features = ["volume-profile", "legend"]
-
-[[example]]
-name = "subsecond_ticks"
-required-features = ["legend"]
-
-[[example]]
-name = "bar_replay"
-required-features = ["legend"]
 
 [[example]]
 name = "intraday_timesharing"

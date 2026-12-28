@@ -1,11 +1,6 @@
-//! Entity integration tests for background bands, watermark, price-line, and marks overlays.
+//! Entity integration tests for price-line and marks overlays.
 
-#[cfg(all(
-    feature = "background",
-    feature = "watermark",
-    feature = "price-line",
-    feature = "marks"
-))]
+#[cfg(all(feature = "price-line", feature = "marks"))]
 mod m3a_entity_tests {
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -16,12 +11,11 @@ mod m3a_entity_tests {
         Render, Styled as _, TestAppContext, Window, div, point, px, size,
     };
     use gpui_klinechart::core::Bar;
-    use gpui_klinechart::{ChartStyle, Color, KLineChart, PaneId, PointerAction, PointerEventKind};
+    use gpui_klinechart::{ChartStyle, KLineChart, PaneId, PointerAction, PointerEventKind};
 
     use gpui_klinechart_overlays::{
-        BackgroundBand, BackgroundBandsPrimitive, BarMark, MarkHit, MarkPosition, MarkShape,
-        MarksPrimitive, PriceLineHit, PriceLinePrimitive, PriceLineSpec, TimescaleMark,
-        WatermarkLine, WatermarkPrimitive,
+        BarMark, MarkHit, MarkPosition, MarkShape, MarksPrimitive, PriceLineHit,
+        PriceLinePrimitive, PriceLineSpec, TimescaleMark,
     };
 
     struct Host {
@@ -46,22 +40,6 @@ mod m3a_entity_tests {
                 Bar::new(i * 60, c, c + 1.5, c - 1.5, c + 0.2, 1000.0).unwrap()
             })
             .collect();
-
-        let bands = Rc::new(RefCell::new(BackgroundBandsPrimitive::new()));
-        bands
-            .borrow_mut()
-            .try_set_bands(&[BackgroundBand::new(
-                bars[5].timestamp,
-                bars[15].timestamp,
-                Color::rgba(0x58, 0xa6, 0xff, 32),
-            )])
-            .unwrap();
-
-        let watermark = Rc::new(RefCell::new(WatermarkPrimitive::new()));
-        watermark
-            .borrow_mut()
-            .try_set_lines(vec![WatermarkLine::new("BTCUSDT", 32.0)])
-            .unwrap();
 
         let price_lines = Rc::new(RefCell::new(
             PriceLinePrimitive::try_new(PaneId::Main).unwrap(),
@@ -114,12 +92,6 @@ mod m3a_entity_tests {
             let chart = cx.new(|_| KLineChart::new());
             chart.update(cx, |chart, cx| {
                 chart.try_set_bars(&bars, 0.07, cx).unwrap();
-                chart
-                    .try_add_primitive(Box::new(bands.clone()), cx)
-                    .unwrap();
-                chart
-                    .try_add_primitive(Box::new(watermark.clone()), cx)
-                    .unwrap();
                 chart
                     .try_add_primitive(Box::new(price_lines.clone()), cx)
                     .unwrap();
@@ -194,8 +166,6 @@ mod m3a_entity_tests {
 }
 
 #[cfg(all(
-    feature = "background",
-    feature = "watermark",
     feature = "legend",
     feature = "price-line",
     feature = "marks",
@@ -206,14 +176,11 @@ mod hit_testable_tests {
     use gpui_klinechart::{PaneId, Primitive};
 
     use gpui_klinechart_overlays::{
-        BackgroundBandsPrimitive, LegendPrimitive, MarksPrimitive, PriceLinePrimitive,
-        ShapesPrimitive, TradingPrimitive, WatermarkPrimitive,
+        LegendPrimitive, MarksPrimitive, PriceLinePrimitive, ShapesPrimitive, TradingPrimitive,
     };
 
     #[test]
     fn decorative_overlays_skip_hit_testing_and_interactive_overlays_opt_in() {
-        assert!(!BackgroundBandsPrimitive::new().is_hit_testable());
-        assert!(!WatermarkPrimitive::new().is_hit_testable());
         assert!(!LegendPrimitive::new().is_hit_testable());
 
         assert!(
