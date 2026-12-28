@@ -10,6 +10,12 @@ this project adheres to Semantic Versioning (public APIs are not stable before
 
 ### Changed
 
+- Slimmed the workspace to the `openvlab-legend` surface: kept 8 indicators
+  (`Sma`, `Ema`, `Boll`, `ParabolicSar`, `Macd`, `Kdj`, `Rsi`, `Volume`),
+  6 overlay features (`shapes`, `trading`, `price-line`, `crosshair-action`,
+  `legend`, `marks`), and 3 companion charts (`payoff`, `term-structure`,
+  `depth`). Removed unused indicators, overlays, companion charts, examples,
+  and README media.
 - Upgraded `gpui-kit` from `~1.0` (`1.0.0`) to `1.2` (resolves `1.2.0`,
   `gpui-base 1.2.0`; official `gpui` remains `0.3.0`) and refreshed compatible
   workspace dependencies (`criterion` `0.5` → `0.8`, `thiserror` lockfile

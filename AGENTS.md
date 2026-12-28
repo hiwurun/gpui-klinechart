@@ -12,21 +12,18 @@ Standalone, cross-platform GPUI K-line chart library in Rust (2024 edition).
   component, `render::paint_chart`, `ChartStyle`, `ChartStyleOverrides`,
   `LineStyle`, `LineStyleOverrides`, `SeriesAppearance`, and `Primitive`.
 - `gpui-klinechart-indicators`: pure `Send` incremental `Indicator`
-  implementations (`Sma`, `Ema`, `Rsi`, `Atr`, `Boll`, `Volume`, `Macd`, `Kdj`,
-  `Vwap`, `SuperTrend`, `Ichimoku`, `Cci`, `Obv`, `Donchian`, `StochRsi`,
-  `Adx`, `ParabolicSar`, `KeltnerChannel`, `WilliamsR`), `DerivedIndicator`,
-  `IndicatorManager`, and optional `chart`-gated `IndicatorOverlayController`.
+  implementations (`Sma`, `Ema`, `Rsi`, `Boll`, `Volume`, `Macd`, `Kdj`,
+  `ParabolicSar`), `IndicatorManager`, and optional `chart`-gated
+  `IndicatorOverlayController`.
 - `gpui-klinechart-overlays`: official `Primitive` overlays built exclusively
-  on `gpui-klinechart`'s public extension surface (`BackgroundBandsPrimitive`,
-  `WatermarkPrimitive`, `LegendPrimitive`, `PriceLinePrimitive`,
-  `MarksPrimitive`, `ExtremesPrimitive`, `BandFillPrimitive`,
-  `VolumeProfilePrimitive`, `CrosshairActionPrimitive`, plus `ShapesPrimitive` /
-  `DrawingTool` / `ShapesInteractionHelper` and `TradingPrimitive`).
+  on `gpui-klinechart`'s public extension surface (`LegendPrimitive`,
+  `PriceLinePrimitive`, `MarksPrimitive`, `CrosshairActionPrimitive`, plus
+  `ShapesPrimitive` / `DrawingTool` / `ShapesInteractionHelper` and
+  `TradingPrimitive`).
 - `gpui-klinechart-charts`: standalone companion financial charts outside
-  `KLineChart` (feature-gated `sparkline`, `treemap`, `equity`, `depth`,
-  `heatmap`, `term-structure`, `payoff`, `allocation`, `distribution`, shared
-  `DivergingColorScale`; reuses `Color`, `LineStyle`, `TrendPalette`,
-  `ValueFormatter`, `ChartRenderCache`, and `gpui_klinechart::core`).
+  `KLineChart` (feature-gated `depth`, `term-structure`, `payoff`; reuses
+  `Color`, `LineStyle`, `TrendPalette`, `ValueFormatter`, `ChartRenderCache`,
+  and `gpui_klinechart::core`).
 - `crates/gpui-klinechart-core/examples/core_model_and_scales.rs`: zero-UI CLI
   walkthrough of `Bar`, columnar `BarStore` (`revision`/`generation` + atomic
   error semantics), `ValueSeries`, `align_timestamps_to_base`,
@@ -51,29 +48,19 @@ Standalone, cross-platform GPUI K-line chart library in Rust (2024 edition).
   interactive `Primitive` (`PivotZonePrimitive`: `scope`, `layer`,
   `autoscale_info`/`autoscale_margins`, `paint_plot`, right-axis tag collision
   avoidance, plot/axis `hit_test`, and theme adaptation).
-- `crates/gpui-klinechart/examples/stateless_frame_preview.rs`: read-only 2×2
-  watchlist thumbnail grid rendered with `ChartFrame` + `paint_chart_frame`
-  (Candlestick, Hollow Candles, Area, Baseline).
 - `crates/gpui-klinechart-indicators/examples/headless_indicators.rs`: zero-UI
-  (`--no-default-features`) background-thread example running all 19 built-in
-  indicators plus `DerivedIndicator` and a custom incremental `Indicator`
-  implementation.
+  (`--no-default-features`) background-thread example running the 8 kept
+  built-in indicators and a custom incremental `Indicator` implementation.
 - `crates/gpui-klinechart-indicators/examples/chart_indicators_gallery.rs`:
   interactive `IndicatorOverlayController` gallery (`--features chart`, zero
-  overlays dep) toggling all 19 built-in indicators plus `DerivedIndicator`
-  with live ticks and theme switching.
+  overlays dep) toggling the 8 kept built-in indicators with live ticks and
+  theme switching.
 - `crates/gpui-klinechart-overlays/examples/full_kline.rs`: full 4-crate
-  showcase combining indicators, 7 of the 11 overlay primitives, interactive
+  showcase combining indicators, kept overlay primitives, interactive
   shapes, trading lines, and dark/light theme switching.
 - `crates/gpui-klinechart-overlays/examples/pane_legend.rs`: interactive
   multi-pane legend demo (`LegendPrimitive` / `LegendLayout`, live updates,
   crosshair tracking, series titles, scale modes, and pane reordering).
-- `crates/gpui-klinechart-overlays/examples/multi_chart_sync.rs`: linked
-  multi-timeframe workspace (`5m` / `15m` / `1h`) with bidirectional crosshair,
-  legend, viewport time-range sync, host-side live aggregation, and theme sync.
-- `crates/gpui-klinechart-overlays/examples/history_pagination.rs`: lazy
-  left-edge `try_prepend_bars` pagination and `try_set_view_time_ranges`
-  session filtering with `Vwap`, `Ema`, `Macd`, and `Kdj`.
 - `crates/gpui-klinechart-overlays/examples/drawing_tools.rs`: interactive
   `ShapesPrimitive` + `ShapesInteractionHelper` workbench covering all 20
   `ShapeKind` variants, 26 `DrawingTool` modes (including `ExtendedLine`,
@@ -86,44 +73,15 @@ Standalone, cross-platform GPUI K-line chart library in Rust (2024 edition).
   Cancel, `Esc` drag restore, executions, category toggles) and
   `PriceLinePrimitive` (`PriceLineSpec.visible` + right-axis tag collision
   avoidance), and `CrosshairActionPrimitive` (pin/unpin crosshair `+` button).
-- `crates/gpui-klinechart-overlays/examples/annotations_and_bands.rs`:
-  `BackgroundBandsPrimitive`, `WatermarkPrimitive` anchor cycling,
-  `MarksPrimitive` (`BarMark`, `TimescaleMark`, hover tooltips, sub-toggles),
-  `ExtremesPrimitive` (slanted high/low leaders), and `BandFillPrimitive`
-  (`Boll` + `Ichimoku` Kumo cloud fills).
-- `crates/gpui-klinechart-overlays/examples/volume_profile.rs`: dedicated VPVR
-  example (`VolumeProfilePrimitive`: `VisibleRange`/`Range`/`Sessions`,
-  `Left`/`Right`, row count, VA%, POC line + axis tag, `Linear`/`Logarithmic`
-  + invert, live ticks, and `LegendPrimitive`).
-- `crates/gpui-klinechart-overlays/examples/subsecond_ticks.rs`: focused
-  sub-second (`500ms` / `100ms`) live tick stream with `100ms` tail upserts,
-  uniform `HH:MM:SS.mmm` ticks/crosshair labels, live ms countdown subtitle,
-  and `LegendPrimitive`.
-- `crates/gpui-klinechart-overlays/examples/bar_replay.rs`: pure host-side bar
-  replay workbench (`Play`/`Pause`, `Step +1`/`+5`, `1x`/`2x`/`4x`, `Reset`,
-  `TrendPalette`, `fit_content`, indicators, and `LegendPrimitive`).
 - `crates/gpui-klinechart-overlays/examples/intraday_timesharing.rs`: native
   mirrored dual-axis 1m intraday area time-sharing composition (`Right` = Price
   `Linear`, `Left` = `Chg %` `Percentage` anchored at `prev_close`, synced on
-  zoom/pan/reset, with Dual/Single axis toggle, `Vwap`, `Volume`,
+  zoom/pan/reset, with Dual/Single axis toggle, `Ema`, `Volume`,
   `PriceLinePrimitive` `"Prev Close"`, `LegendPrimitive`, and deterministic
   `step-live`).
-- `crates/gpui-klinechart-charts/examples/watchlist_sparklines.rs`: broker-style
-  watchlist table using stateless `sparkline(...)` with alpha-0 transparent
-  gradient blending across zebra and highlighted rows, `TrendPalette` Red-Up/
-  Green-Up toggle, `reference_line`, `total_slots`, `NaN` gaps, and flat rows.
-- `crates/gpui-klinechart-charts/examples/market_treemap.rs`: squarified
-  market-cap treemap (`TreemapChart`, 4-level LOD labels, sector headers,
-  click-to-drill-down with breadcrumbs, hover tooltip, theme/trend toggles).
-- `crates/gpui-klinechart-charts/examples/equity_curve.rs`: quantitative
-  backtest curve (`EquityCurveChart`, zero-baseline split fill, benchmark &
-  excess alpha, linked underwater drawdown, max-DD band, drag-to-measure).
 - `crates/gpui-klinechart-charts/examples/orderbook_depth.rs`: L2 order-book
   market depth (`DepthChart`, stepped bid/ask curves, Qty/Notional toggle,
   spread pill, equidistant mirror hover comparison).
-- `crates/gpui-klinechart-charts/examples/returns_heatmap.rs`: 5-year returns
-  heatmap (`ReturnsHeatmapChart`, monthly compounded grid + YTD and daily
-  calendar modes, shared `DivergingColorScale`).
 - `crates/gpui-klinechart-charts/examples/term_structure.rs`: yield curve,
   futures term structure, and options IV smile (`TermStructureChart`,
   Fritsch–Carlson monotone cubic spline, spread fill, `reference_x`).
@@ -131,12 +89,6 @@ Standalone, cross-platform GPUI K-line chart library in Rust (2024 edition).
   option payoff analyzer (`OptionPayoffChart`, custom legs, 10 strategy
   constructors, zero-dep BSM, `±1σ/±2σ` bands, host custom curves, reference
   lines, wheel zoom/pan/double-click reset, Greeks hover, `TrendPalette`).
-- `crates/gpui-klinechart-charts/examples/portfolio_allocation.rs`: Donut and
-  diverging long/short `ExposureBar` allocation (`AllocationChart`,
-  `TrendPalette`, click selection).
-- `crates/gpui-klinechart-charts/examples/return_distribution.rs`: return
-  distribution histogram with Normal PDF, Silverman KDE, historical VaR/CVaR,
-  Freedman–Diaconis/Sturges bins, and hover inspection (`ReturnDistributionChart`).
 
 Keep documentation minimal and practical; do not add governance/process files
 or long design docs unless explicitly requested.
@@ -211,12 +163,10 @@ allowlists and the 4 internal downward layers inside `gpui-klinechart/src/`):
   - `gpui-klinechart-indicators`: pure `Send` indicator formulas + optional
     `chart` adapter.
   - `gpui-klinechart-overlays`: official optional `Primitive` plugins built
-    solely on `gpui-klinechart`'s public API (`background`, `watermark`,
-    `legend`, `price-line`, `marks`, `shapes`, `trading`, `extremes`,
-    `band-fill`, `volume-profile`, `crosshair-action`).
+    solely on `gpui-klinechart`'s public API (`legend`, `price-line`, `marks`,
+    `shapes`, `trading`, `crosshair-action`).
   - `gpui-klinechart-charts`: standalone companion financial charts outside
-    `KLineChart` (`sparkline`, `treemap`, `equity`, `depth`, `heatmap`,
-    `term-structure`, `payoff`, `allocation`, `distribution`).
+    `KLineChart` (`depth`, `term-structure`, `payoff`).
 - **4 strictly downward internal layers inside `gpui-klinechart/src/`** (upper
   layers depend on lower layers only; `scripts/check-boundaries.py` also forbids
   `paint_quad`, `paint_path`, `text_system(`, and `with_content_mask` in Layer 1
@@ -273,10 +223,8 @@ allowlists and the 4 internal downward layers inside `gpui-klinechart/src/`):
   autoscale use view indices; indicators still compute on the full source store.
   Surface APIs distinguish source counts (`bar_count`) from view counts
   (`view_bar_count`).
-- Background shading (`BackgroundBandsPrimitive`) is generic timestamp-range
-  styling (`[start, end)`, color) implemented as a `Primitive` in
-  `gpui-klinechart-overlays`; night-session or trading-calendar semantics
-  belong to the host, never `gpui-klinechart-core`.
+- Night-session or trading-calendar semantics belong to the host, never
+  `gpui-klinechart-core`.
 
 ## Styling
 
@@ -335,18 +283,18 @@ cargo test -p gpui-klinechart-indicators --no-default-features
 cargo check -p gpui-klinechart-indicators --no-default-features --example headless_indicators
 RUSTDOCFLAGS="-D warnings" cargo doc -p gpui-klinechart-indicators --no-default-features --no-deps
 cargo test -p gpui-klinechart-overlays --no-default-features
-for feat in background watermark legend price-line marks shapes trading extremes band-fill volume-profile crosshair-action serde; do
+for feat in legend price-line marks shapes trading crosshair-action serde; do
   cargo check -p gpui-klinechart-overlays --no-default-features --features "$feat"
 done
 cargo test -p gpui-klinechart-charts --no-default-features
-for feat in sparkline treemap equity depth heatmap term-structure payoff allocation distribution serde; do
+for feat in depth term-structure payoff serde; do
   cargo check -p gpui-klinechart-charts --no-default-features --features "$feat"
 done
 cargo test --workspace --doc --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 python3 scripts/check-boundaries.py
-python3 scripts/verify-examples.py              # 8 core interactive GUI examples + GPU screenshots
-python3 scripts/verify-examples.py --suite all  # all 26 examples (24 GUI + 2 CLI; screenshots skipped on Windows)
+python3 scripts/verify-examples.py              # 5 core interactive GUI examples + GPU screenshots
+python3 scripts/verify-examples.py --suite all  # all 15 examples (13 GUI + 2 CLI; screenshots skipped on Windows)
 ```
 
 - Add unit tests for new behavior, error paths, and incremental-vs-rebuild

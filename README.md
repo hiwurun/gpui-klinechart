@@ -16,10 +16,10 @@ integration, storage layer, or `gpui-component`.
 
 - **GPU-native & fast**: `0.68 ns/op` linear projection, `0.407 ms/frame` 10k-bar 3-pane hover render (`--release`), and high-density LOD conflation.
 - **5-crate modular architecture**: zero-UI engine (`core`) and indicators (`indicators`), clean chart kernel (`gpui-klinechart`), feature-gated `Primitive` overlays (`overlays`), and standalone companion charts (`charts`).
-- **19 incremental indicators**: `O(1)` tail updates with `generation`/`revision` tracking, `DerivedIndicator` smoothing, and `IndicatorOverlayController`.
-- **11 official overlays**: interactive drawing tools (`20 ShapeKind`s / `26 DrawingTool`s + screen-space `Shift`, `Shift+Click` measure, multi-select, Z-order, Undo/Redo, `Cmd/Ctrl` magnet + indicator snapping), draggable orders/positions, VPVR, legends, clouds, marks, and crosshair `+` action.
-- **Unified `TrendPalette`**: one-line switching between international green-up/red-down, Asian red-up/green-down, and custom palettes across candles, histograms, baselines, trading cards, VPVR, option payoffs, allocation, return distributions, and all 9 companion charts.
-- **Standalone companion charts (`gpui-klinechart-charts`)**: 9 feature-gated financial charts outside `KLineChart` — watchlist `sparkline`, squarified `treemap`, `equity` curve + underwater drawdown, order-book `depth`, monthly/daily `heatmap`, `term-structure` / yield curve / IV smile, `payoff` (multi-leg option payoff & Greeks), `allocation` (donut & long/short exposure bar), and `distribution` (histogram + Normal/KDE + VaR/CVaR) — built on a shared `DivergingColorScale` and two-tier (pure math + `Entity<*Chart>`) architecture.
+- **8 incremental indicators**: `Sma`, `Ema`, `Boll`, `ParabolicSar`, `Macd`, `Kdj`, `Rsi`, and `Volume` with `O(1)` tail updates, `generation`/`revision` tracking, and `IndicatorOverlayController`.
+- **6 official overlays**: interactive drawing tools (`20 ShapeKind`s / `26 DrawingTool`s + screen-space `Shift`, `Shift+Click` measure, multi-select, Z-order, Undo/Redo, `Cmd/Ctrl` magnet + indicator snapping), draggable orders/positions, legends, marks, price lines, and crosshair `+` action.
+- **Unified `TrendPalette`**: one-line switching between international green-up/red-down, Asian red-up/green-down, and custom palettes across candles, histograms, baselines, trading cards, option payoffs, and the companion charts.
+- **Standalone companion charts (`gpui-klinechart-charts`)**: 3 feature-gated financial charts outside `KLineChart` — order-book `depth`, `term-structure` / yield curve / IV smile, and `payoff` (multi-leg option payoff & Greeks) — built on a two-tier (pure math + `Entity<*Chart>`) architecture.
 - **TradingView-grade drawing & kernel interaction (0.4.0)**: 20 `ShapeKind` variants and 26 `DrawingTool` modes with screen-space `Shift` constraints, `Shift+Click` quick measure ruler, `Cmd/Ctrl` magnet + indicator snapping, multi-select / marquee / `Alt+Drag` clone / `Cmd/Ctrl+D` duplicate / arrow-key nudge / transactional Z-order Undo, hover halos & semantic cursors, mirrored dual-axis, public `ChartRenderCache`, granular `HandleScrollOptions` / `HandleScaleOptions`, trackpad dominant-axis lock, drag deadzone, and Criterion benchmark suites.
 
 > Early development (`0.4.0`): public APIs are not stable before `1.0.0`.
@@ -45,35 +45,15 @@ integration, storage layer, or `gpui-component`.
   </tr>
 </table>
 
-### Multi-Chart, Profiles, Time-Sharing & Annotations
+### Time-Sharing
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/multi-chart-sync.png" alt="Synchronized 5m, 15m, and 1h charts with linked crosshair and legend" width="100%" /><br />
-      <strong>Linked Multi-Timeframe Sync (5m / 15m / 1h)</strong><br />
-      <code>EventEmitter&lt;ChartEvent&gt;</code> crosshair, viewport, and theme sync.<br />
-      <code>cargo run -p gpui-klinechart-overlays --example multi_chart_sync</code>
-    </td>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/volume-profile.png" alt="Volume Profile VPVR with Value Area lines and POC price pill" width="100%" /><br />
-      <strong>Volume Profile (VPVR)</strong><br />
-      Visible range / fixed range / sessions, Value Area, POC line &amp; axis tag.<br />
-      <code>cargo run -p gpui-klinechart-overlays --example volume_profile</code>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
       <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/intraday-timesharing.png" alt="Intraday time-sharing chart with mirrored dual-axis price and change %" width="100%" /><br />
       <strong>Intraday Time-Sharing (Mirrored Dual-Axis)</strong><br />
-      Native Left % / Right Price sync, VWAP, Volume, Prev Close line, Dual/Single axis toggle.<br />
+      Native Left % / Right Price sync, EMA, Volume, Prev Close line, Dual/Single axis toggle.<br />
       <code>cargo run -p gpui-klinechart-overlays --example intraday_timesharing</code>
-    </td>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/annotations-and-bands.png" alt="Ichimoku Kumo cloud, Bollinger fills, slanted extremes, background bands, marks, and watermark" width="100%" /><br />
-      <strong>Bands, Clouds, Marks &amp; Slanted Extremes</strong><br />
-      Ichimoku Kumo + BOLL fills, background bands, watermark, event marks.<br />
-      <code>cargo run -p gpui-klinechart-overlays --example annotations_and_bands</code>
     </td>
   </tr>
 </table>
@@ -83,66 +63,24 @@ integration, storage layer, or `gpui-component`.
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/market-treemap.png" alt="Squarified market-cap treemap heatmap with sector headers and diverging trend palette" width="100%" /><br />
-      <strong>Market Treemap (<code>treemap</code>)</strong><br />
-      Squarified layout, 4-level LOD labels, sector headers, click-to-drill-down.<br />
-      <code>cargo run -p gpui-klinechart-charts --example market_treemap</code>
-    </td>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/equity-curve.png" alt="Equity curve comparing strategy vs benchmark and excess alpha with linked underwater drawdown" width="100%" /><br />
-      <strong>Equity Curve &amp; Drawdown (<code>equity</code>)</strong><br />
-      Zero-baseline split fill, benchmark &amp; alpha, max-DD band, drag-to-measure.<br />
-      <code>cargo run -p gpui-klinechart-charts --example equity_curve</code>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
       <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/orderbook-depth.png" alt="Order-book market depth chart with stepped bid/ask curves, liquidity walls, and spread pill" width="100%" /><br />
       <strong>Order-Book Depth (<code>depth</code>)</strong><br />
       Qty/Notional stepped bid-ask curves, spread pill, mirror hover comparison.<br />
       <code>cargo run -p gpui-klinechart-charts --example orderbook_depth</code>
     </td>
     <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/returns-heatmap.png" alt="Monthly returns heatmap with compounded YTD column and diverging color bar" width="100%" /><br />
-      <strong>Returns Heatmap (<code>heatmap</code>)</strong><br />
-      Monthly grid with compounded YTD &amp; daily calendar modes, shared <code>DivergingColorScale</code>.<br />
-      <code>cargo run -p gpui-klinechart-charts --example returns_heatmap</code>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
       <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/term-structure.png" alt="US Treasury yield curve snapshots with monotone cubic interpolation and crossing-split spread fill" width="100%" /><br />
       <strong>Term Structure / Yield Curve / IV Smile (<code>term-structure</code>)</strong><br />
       Fritsch–Carlson monotone cubic spline, spread fill, historical min–max envelope band, proportional/categorical X.<br />
       <code>cargo run -p gpui-klinechart-charts --example term_structure</code>
     </td>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/watchlist-sparklines.png" alt="Watchlist sparklines with transparent alpha-0 gradient fills across zebra and highlighted rows" width="100%" /><br />
-      <strong>Watchlist Sparklines (<code>sparkline</code>)</strong><br />
-      Alpha-0 transparent gradient blending, LTTB/MinMax downsampling, intraday slots.<br />
-      <code>cargo run -p gpui-klinechart-charts --example watchlist_sparklines</code>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/option-payoff.png" alt="Option payoff diagram with iron condor / bull call spread presets, zero-baseline split fills, BSM curve, custom curve, expected-move bands, and Greeks" width="100%" /><br />
-      <strong>Option Payoff &amp; Greeks (<code>payoff</code>)</strong><br />
-      Custom legs, presets, P&amp;L + 5 Greek curves (Δ/Γ/ν/Θ/ρ), IV shock, scenario matrix, breakevens, ±σ bands.<br />
-      <code>cargo run -p gpui-klinechart-charts --example option_payoff</code>
-    </td>
-    <td align="center" width="50%">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/portfolio-allocation.png" alt="Portfolio allocation donut chart with center KPI summary, legend, and long/short exposure bar mode" width="100%" /><br />
-      <strong>Portfolio Allocation (<code>allocation</code>)</strong><br />
-      Smooth donut with hover explode &amp; right/bottom legend, plus diverging Long/Short ExposureBar mode.<br />
-      <code>cargo run -p gpui-klinechart-charts --example portfolio_allocation</code>
-    </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
-      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/return-distribution.png" alt="Return distribution histogram with positive/negative/tail colors, Normal PDF, Gaussian KDE, and VaR/CVaR markers" width="50%" /><br />
-      <strong>Return Distribution &amp; VaR/CVaR (<code>distribution</code>)</strong><br />
-      Freedman–Diaconis bins, Normal PDF + Silverman KDE, historical VaR/CVaR, skew/kurtosis header.<br />
-      <code>cargo run -p gpui-klinechart-charts --example return_distribution</code>
+      <img src="https://raw.githubusercontent.com/rionnw/gpui-klinechart/main/assets/readme/option-payoff.png" alt="Option payoff diagram with iron condor / bull call spread presets, zero-baseline split fills, BSM curve, custom curve, expected-move bands, and Greeks" width="50%" /><br />
+      <strong>Option Payoff &amp; Greeks (<code>payoff</code>)</strong><br />
+      Custom legs, presets, P&amp;L + 5 Greek curves (Δ/Γ/ν/Θ/ρ), IV shock, scenario matrix, breakevens, ±σ bands.<br />
+      <code>cargo run -p gpui-klinechart-charts --example option_payoff</code>
     </td>
   </tr>
 </table>
@@ -170,9 +108,9 @@ All styling is injected explicitly via `ChartStyle` / `ChartStyleOverrides` /
 | --- | --- | --- | --- | --- |
 | `gpui-klinechart-core` | [crates.io](https://crates.io/crates/gpui-klinechart-core) · [docs.rs](https://docs.rs/gpui-klinechart-core) | Framework-agnostic K-line engine: columnar `BarStore`, scalar `ValueSeries`, time/value scales & projections, view-time filtering | `thiserror` | `serde` |
 | `gpui-klinechart` | [crates.io](https://crates.io/crates/gpui-klinechart) · [docs.rs](https://docs.rs/gpui-klinechart) | GPUI component (`KLineChart`), multi-pane renderer, crosshair/magnet, `Primitive` extension slot, `ChartStyle`, `TrendPalette`, `prelude` | `gpui-klinechart-core`, `gpui-kit` (no `component`), `thiserror` | `serde` (enables `gpui-klinechart-core/serde`) |
-| `gpui-klinechart-indicators` | [crates.io](https://crates.io/crates/gpui-klinechart-indicators) · [docs.rs](https://docs.rs/gpui-klinechart-indicators) | Pure `Send` incremental indicators (`Sma`, `Ema`, `Rsi`, `Atr`, `Boll`, `Volume`, `Macd`, `Kdj`, `Vwap`, `SuperTrend`, `Ichimoku`, `Cci`, `Obv`, `Donchian`, `StochRsi`, `Adx`, `ParabolicSar`, `KeltnerChannel`, `WilliamsR`), `DerivedIndicator`, and `IndicatorManager` | `gpui-klinechart-core`, `thiserror` (zero GPUI) | `chart` (`IndicatorOverlayController`, enables `gpui-klinechart` + `gpui-kit`) |
-| `gpui-klinechart-overlays` | [crates.io](https://crates.io/crates/gpui-klinechart-overlays) · [docs.rs](https://docs.rs/gpui-klinechart-overlays) | Official `Primitive` overlays built solely on `gpui-klinechart`'s public API | `gpui-klinechart`, `gpui-kit`, `thiserror` | `serde` (enables `gpui-klinechart/serde`); default-on overlay features: `background`, `watermark`, `legend`, `price-line`, `marks`, `shapes`, `trading`, `extremes`, `band-fill`, `volume-profile`, `crosshair-action` |
-| `gpui-klinechart-charts` | [crates.io](https://crates.io/crates/gpui-klinechart-charts) · [docs.rs](https://docs.rs/gpui-klinechart-charts) | Standalone companion financial charts outside `KLineChart` (9 charts + shared `DivergingColorScale`) | `gpui-klinechart`, `gpui-kit`, `thiserror` | `serde` (enables `gpui-klinechart/serde`); default-on chart features: `sparkline`, `treemap`, `equity`, `depth`, `heatmap`, `term-structure`, `payoff`, `allocation`, `distribution` |
+| `gpui-klinechart-indicators` | [crates.io](https://crates.io/crates/gpui-klinechart-indicators) · [docs.rs](https://docs.rs/gpui-klinechart-indicators) | Pure `Send` incremental indicators (`Sma`, `Ema`, `Rsi`, `Boll`, `Volume`, `Macd`, `Kdj`, `ParabolicSar`) and `IndicatorManager` | `gpui-klinechart-core`, `thiserror` (zero GPUI) | `chart` (`IndicatorOverlayController`, enables `gpui-klinechart` + `gpui-kit`) |
+| `gpui-klinechart-overlays` | [crates.io](https://crates.io/crates/gpui-klinechart-overlays) · [docs.rs](https://docs.rs/gpui-klinechart-overlays) | Official `Primitive` overlays built solely on `gpui-klinechart`'s public API | `gpui-klinechart`, `gpui-kit`, `thiserror` | `serde` (enables `gpui-klinechart/serde`); default-on overlay features: `legend`, `price-line`, `marks`, `shapes`, `trading`, `crosshair-action` |
+| `gpui-klinechart-charts` | [crates.io](https://crates.io/crates/gpui-klinechart-charts) · [docs.rs](https://docs.rs/gpui-klinechart-charts) | Standalone companion financial charts outside `KLineChart` (3 charts) | `gpui-klinechart`, `gpui-kit`, `thiserror` | `serde` (enables `gpui-klinechart/serde`); default-on chart features: `depth`, `term-structure`, `payoff` |
 
 ## Quick Start (5 minutes)
 
@@ -250,22 +188,6 @@ fn main() {
 }
 ```
 
-Share the same `TrendPalette` with a stateless watchlist sparkline (zero `Entity`, transparent alpha-0 gradient fill):
-
-```rust
-use std::sync::Arc;
-use gpui_kit::{div, px, ParentElement, Styled};
-use gpui_klinechart::TrendPalette;
-use gpui_klinechart_charts::{SparklineStyle, sparkline};
-
-let palette = TrendPalette::red_up_dark();
-let prices: Arc<[f64]> = Arc::from([12.18, 12.60, 12.42, 13.00]);
-let cell = div().w(px(108.0)).h(px(36.0)).child(sparkline(
-    prices,
-    SparklineStyle::area_for_change(0.82, palette),
-));
-```
-
 ## Examples
 
 ### `gpui-klinechart-core` (zero UI)
@@ -282,14 +204,13 @@ cargo run -p gpui-klinechart --example series_and_subpanes               # Value
 cargo run -p gpui-klinechart --example scales_and_chart_style            # Scales, base/invert/padding, chrome, formatters, CrosshairMode, options
 cargo run -p gpui-klinechart --example scalar_main_and_point_colors      # Scalar main series, BarColorOverride, point colors, Step line
 cargo run -p gpui-klinechart --example custom_primitive                  # Custom interactive Primitive with autoscale, axis tag, and hit-test
-cargo run -p gpui-klinechart --example stateless_frame_preview           # Read-only 2×2 grid via ChartFrame + paint_chart_frame
 ```
 
 ### `gpui-klinechart-indicators`
 
 ```bash
-cargo run -p gpui-klinechart-indicators --no-default-features --example headless_indicators         # Zero-UI thread with all 19 indicators + DerivedIndicator + custom Indicator
-cargo run -p gpui-klinechart-indicators --features chart --example chart_indicators_gallery         # Interactive toggle gallery for all 19 built-in indicators + DerivedIndicator
+cargo run -p gpui-klinechart-indicators --no-default-features --example headless_indicators         # Zero-UI thread with the 8 kept indicators + custom Indicator
+cargo run -p gpui-klinechart-indicators --features chart --example chart_indicators_gallery         # Interactive toggle gallery for the 8 kept built-in indicators
 ```
 
 ### `gpui-klinechart-overlays`
@@ -297,29 +218,17 @@ cargo run -p gpui-klinechart-indicators --features chart --example chart_indicat
 ```bash
 cargo run -p gpui-klinechart-overlays --example full_kline               # Full showcase with indicators, core overlays, and TrendPalette toggle
 cargo run -p gpui-klinechart-overlays --example pane_legend              # Multi-pane LegendPrimitive, crosshair tracking, pane reordering
-cargo run -p gpui-klinechart-overlays --example multi_chart_sync         # Linked 5m/15m/1h charts via EventEmitter<ChartEvent> (crosshair, viewport, theme)
-cargo run -p gpui-klinechart-overlays --example history_pagination       # Lazy left-edge try_prepend_bars and session time-range filtering
 cargo run -p gpui-klinechart-overlays --example drawing_tools            # All 20 ShapeKind variants / 26 DrawingTool modes, screen-space Shift, Shift+Click measure, multi-select, Undo/Redo, Cmd/Ctrl magnet
 cargo run -p gpui-klinechart-overlays --example trading_orders           # TradingPrimitive + TradingInteractionHelper + PriceLinePrimitive + CrosshairActionPrimitive
-cargo run -p gpui-klinechart-overlays --example annotations_and_bands    # BackgroundBands, Watermark, Marks, Extremes, and BandFill clouds
-cargo run -p gpui-klinechart-overlays --example volume_profile           # VPVR (VisibleRange/Range/Sessions, Left/Right, POC tag, Log/invert)
-cargo run -p gpui-klinechart-overlays --example subsecond_ticks          # 500ms/100ms live tick stream, HH:MM:SS.mmm axis, ms countdown
-cargo run -p gpui-klinechart-overlays --example bar_replay               # Pure host-side bar replay (Play/Pause, Step +1/+5, 1x/2x/4x, Reset, TrendPalette)
-cargo run -p gpui-klinechart-overlays --example intraday_timesharing     # Native mirrored dual-axis (Right Price / Left Chg %) 1m time-sharing with VWAP, Volume, Prev Close line, and Dual/Single toggle
+cargo run -p gpui-klinechart-overlays --example intraday_timesharing     # Native mirrored dual-axis (Right Price / Left Chg %) 1m time-sharing with EMA, Volume, Prev Close line, and Dual/Single toggle
 ```
 
 ### `gpui-klinechart-charts` (standalone companion charts)
 
 ```bash
-cargo run -p gpui-klinechart-charts --example watchlist_sparklines       # Broker-style watchlist table with transparent sparklines, LTTB/MinMax, NaN gaps, intraday slots
-cargo run -p gpui-klinechart-charts --example market_treemap             # Squarified market-cap heatmap with 4-level LOD labels, sector drill-down, TrendPalette
-cargo run -p gpui-klinechart-charts --example equity_curve               # Strategy vs benchmark vs excess return, underwater drawdown, drag-to-measure
 cargo run -p gpui-klinechart-charts --example orderbook_depth            # Stepped L2 bid/ask depth chart, Qty/Notional toggle, spread pill, mirror hover
-cargo run -p gpui-klinechart-charts --example returns_heatmap            # Monthly compounded returns grid (+ YTD) and GitHub-style daily calendar heatmap
 cargo run -p gpui-klinechart-charts --example term_structure             # Yield curve, futures term structure, and options IV smile (monotone cubic + spread fill)
 cargo run -p gpui-klinechart-charts --example option_payoff              # Multi-leg option payoff diagram, presets, zero-dep BSM + custom curves, ±σ bands, Greeks
-cargo run -p gpui-klinechart-charts --example portfolio_allocation       # Donut allocation with center KPI + diverging Long/Short ExposureBar mode
-cargo run -p gpui-klinechart-charts --example return_distribution        # Return histogram with Normal PDF, Silverman KDE, historical VaR/CVaR & skew/kurtosis
 ```
 
 ## Performance
@@ -328,7 +237,7 @@ Measured in `--release` on Apple M4 Pro (`Darwin arm64`, `rustc 1.100.1 (2026-11
 
 - `linear value projection: 0.68 ns/op (1475.9 M ops/s)`
 - `time projection bar_center_x: 0.65 ns/op (1542.7 M ops/s)`
-- `indicator_tail_and_rebuild_hot_path_performance (14 indicators): 10k rebuild=1.55ms, 5k tail updates=1.10ms`
+- `indicator_tail_and_rebuild_hot_path_performance (8 indicators): 10k rebuild / 5k tail updates`
 - `10k bars 3-pane hover render: 0.407 ms/frame; hit_test: 0.34 us/call`
 
 Reproduce locally (smoke tests or full Criterion benchmark suites):
@@ -358,11 +267,11 @@ cargo test -p gpui-klinechart-indicators --no-default-features
 cargo check -p gpui-klinechart-indicators --no-default-features --example headless_indicators
 RUSTDOCFLAGS="-D warnings" cargo doc -p gpui-klinechart-indicators --no-default-features --no-deps
 cargo test -p gpui-klinechart-overlays --no-default-features
-for feat in background watermark legend price-line marks shapes trading extremes band-fill volume-profile crosshair-action serde; do
+for feat in legend price-line marks shapes trading crosshair-action serde; do
   cargo check -p gpui-klinechart-overlays --no-default-features --features "$feat"
 done
 cargo test -p gpui-klinechart-charts --no-default-features
-for feat in sparkline treemap equity depth heatmap term-structure payoff allocation distribution serde; do
+for feat in depth term-structure payoff serde; do
   cargo check -p gpui-klinechart-charts --no-default-features --features "$feat"
 done
 cargo test --workspace --doc --all-features

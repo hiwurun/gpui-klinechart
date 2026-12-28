@@ -370,7 +370,7 @@ impl IndicatorOverlayController {
     ///
     /// Useful when updating indicator parameters (for example changing
     /// `Boll(20, 2.0)` to `Boll(20, 2.5)` or `Sma(20)` to `Sma(50)`) without
-    /// breaking downstream `SeriesId` bindings such as `BandFillPrimitive`.
+    /// breaking downstream `SeriesId` bindings on the mounted plots.
     ///
     /// All existing bound `plot_id`s must be present on `indicator` with
     /// matching [`ValueConstraint`]s and the same plot count; validation runs
@@ -1228,8 +1228,8 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn indicator_controller_mounts_macd_kdj_vwap_and_rebuilds_on_prepend(cx: &mut TestAppContext) {
-        use crate::{IndicatorPlotKind, Kdj, Macd, Vwap};
+    fn indicator_controller_mounts_macd_kdj_ema_and_rebuilds_on_prepend(cx: &mut TestAppContext) {
+        use crate::{Ema, IndicatorPlotKind, Kdj, Macd};
         use gpui_klinechart_core::ValueConstraint;
 
         struct Host {
@@ -1271,13 +1271,8 @@ mod tests {
         win.update(cx, |_, window, cx| {
             chart.update(cx, |chart, cx| {
                 chart.try_set_bars(&all_bars[30..], 0.08, cx).unwrap();
-                let vwap_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(Vwap::try_with_reset_interval(3_600_000).unwrap()),
-                        PaneId::Main,
-                        cx,
-                    )
+                let ema_id = controller
+                    .try_add_indicator(chart, Box::new(Ema::new(12).unwrap()), PaneId::Main, cx)
                     .unwrap();
                 let macd_id = controller
                     .try_add_indicator(
@@ -1296,7 +1291,7 @@ mod tests {
                     )
                     .unwrap();
 
-                assert!(controller.series_id(vwap_id, "vwap").is_some());
+                assert!(controller.series_id(ema_id, "ema").is_some());
                 assert!(controller.series_id(kdj_id, "k").is_some());
                 assert!(controller.series_id(kdj_id, "d").is_some());
                 assert!(controller.series_id(kdj_id, "j").is_some());
@@ -1352,159 +1347,8 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn five_new_indicators_mount_and_ichimoku_chikou_stays_current_on_live_updates(
-        cx: &mut TestAppContext,
-    ) {
-        use std::cell::RefCell;
-        use std::rc::Rc;
-
-        use gpui_kit::App;
-        use gpui_klinechart::{Primitive, PrimitivePaintContext, PrimitiveScope, SeriesId};
-
-        use crate::{Cci, Donchian, Ichimoku, Obv, SuperTrend};
-
-        struct ChikouSpy {
-            sid: SeriesId,
-            snapshot: Rc<RefCell<Vec<Option<f64>>>>,
-        }
-
-        impl Primitive for ChikouSpy {
-            fn scope(&self) -> PrimitiveScope {
-                PrimitiveScope::Pane(PaneId::Main)
-            }
-
-            fn paint_plot(
-                &self,
-                ctx: &PrimitivePaintContext<'_>,
-                _window: &mut Window,
-                _cx: &mut App,
-            ) {
-                if let Some(frame) = ctx.pane_series().find(|s| s.id == Some(self.sid)) {
-                    *self.snapshot.borrow_mut() = frame.values.to_vec();
-                }
-            }
-        }
-
-        let all_bars: Vec<Bar> = (0..65)
-            .map(|i| {
-                let c = 100.0 + (i as f64 * 0.25).sin() * 6.0 + i as f64 * 0.2;
-                Bar::new(
-                    i as i64 * 500,
-                    c - 0.3,
-                    c + 1.5,
-                    c - 1.2,
-                    c + 0.4,
-                    500.0 + i as f64 * 15.0,
-                )
-                .unwrap()
-            })
-            .collect();
-
-        let chikou_seen = Rc::new(RefCell::new(Vec::<Option<f64>>::new()));
-        let (chart, mut controller, st_id, ich_id, cci_id, obv_id, dc_id) = cx.update(|cx| {
-            let chart = cx.new(|_| KLineChart::new());
-            let mut controller = IndicatorOverlayController::new();
-            let spy_buf = chikou_seen.clone();
-            let ids = chart.update(cx, |chart, cx| {
-                chart.try_set_bars(&all_bars[..60], 0.08, cx).unwrap();
-                let st_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(SuperTrend::new(10, 3.0).unwrap()),
-                        PaneId::Main,
-                        cx,
-                    )
-                    .unwrap();
-                let ich_id = controller
-                    .try_add_indicator(chart, Box::new(Ichimoku::standard()), PaneId::Main, cx)
-                    .unwrap();
-                let chikou_sid = controller.series_id(ich_id, "chikou").unwrap();
-                chart
-                    .try_add_primitive(
-                        Box::new(ChikouSpy {
-                            sid: chikou_sid,
-                            snapshot: spy_buf,
-                        }),
-                        cx,
-                    )
-                    .unwrap();
-                let dc_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(Donchian::new(20).unwrap()),
-                        PaneId::Main,
-                        cx,
-                    )
-                    .unwrap();
-                let cci_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(Cci::new(20).unwrap()),
-                        PaneId::named("cci"),
-                        cx,
-                    )
-                    .unwrap();
-                let obv_id = controller
-                    .try_add_indicator(chart, Box::new(Obv::new()), PaneId::named("obv"), cx)
-                    .unwrap();
-                (st_id, ich_id, cci_id, obv_id, dc_id)
-            });
-            (chart, controller, ids.0, ids.1, ids.2, ids.3, ids.4)
-        });
-
-        let w_chart = chart.clone();
-        let window = cx.open_window(size(px(900.0), px(620.0)), move |_, _| Host {
-            chart: w_chart,
-        });
-        let win: gpui_kit::AnyWindowHandle = window.into();
-        win.update(cx, |_, window, cx| {
-            window.render_frame(cx);
-
-            chart.update(cx, |chart, cx| {
-                assert!(controller.series_id(st_id, "up").is_some());
-                assert!(controller.series_id(st_id, "down").is_some());
-                assert!(controller.series_id(ich_id, "chikou").is_some());
-                assert!(controller.series_id(dc_id, "middle").is_some());
-                assert!(controller.series_id(cci_id, "cci").is_some());
-                assert!(controller.series_id(obv_id, "obv").is_some());
-
-                // Append bar 60 -> chikou at index 60 - 26 = 34 must equal bar 60 close.
-                let bar60 = all_bars[60];
-                chart.try_upsert_last(bar60, cx).unwrap();
-                assert!(controller.try_sync_into(chart, cx).unwrap());
-            });
-            window.render_frame(cx);
-            assert_eq!(chikou_seen.borrow()[34], Some(all_bars[60].close));
-            assert_eq!(chikou_seen.borrow()[60], None);
-
-            // Upsert bar 60 with revised close -> chikou at index 34 must update immediately!
-            let bar60 = all_bars[60];
-            let bar60_revised = Bar::new(
-                bar60.timestamp,
-                bar60.open,
-                bar60.high + 5.0,
-                bar60.low,
-                bar60.close + 4.5,
-                999.0,
-            )
-            .unwrap();
-            chart.update(cx, |chart, cx| {
-                chart.try_upsert_last(bar60_revised, cx).unwrap();
-                assert!(controller.try_sync_into(chart, cx).unwrap());
-            });
-            window.render_frame(cx);
-            assert_eq!(chikou_seen.borrow()[34], Some(bar60_revised.close));
-            assert_eq!(chikou_seen.borrow()[60], None);
-        })
-        .unwrap();
-    }
-
-    #[gpui_kit::test]
-    fn v02_indicators_and_derived_mount_and_sync_in_controller(cx: &mut TestAppContext) {
-        use crate::{
-            Adx, DerivedIndicator, KeltnerChannel, ParabolicSar, Rsi, SmoothingMethod, StochRsi,
-            WilliamsR,
-        };
+    fn parabolic_sar_mounts_and_syncs_in_controller(cx: &mut TestAppContext) {
+        use crate::ParabolicSar;
 
         let all_bars: Vec<Bar> = (0..45)
             .map(|i| {
@@ -1521,70 +1365,21 @@ mod tests {
             })
             .collect();
 
-        let (chart, mut controller, ids) = cx.update(|cx| {
+        let (chart, mut controller, psar_id) = cx.update(|cx| {
             let chart = cx.new(|_| KLineChart::new());
             let mut controller = IndicatorOverlayController::new();
-            let ids = chart.update(cx, |chart, cx| {
+            let psar_id = chart.update(cx, |chart, cx| {
                 chart.try_set_bars(&all_bars[..40], 0.08, cx).unwrap();
-                let stoch_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(StochRsi::try_new(14, 14, 3, 3).unwrap()),
-                        PaneId::named("stoch_rsi"),
-                        cx,
-                    )
-                    .unwrap();
-                let adx_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(Adx::try_new(14).unwrap()),
-                        PaneId::named("adx"),
-                        cx,
-                    )
-                    .unwrap();
-                let psar_id = controller
+                controller
                     .try_add_indicator(
                         chart,
                         Box::new(ParabolicSar::try_new(0.02, 0.2).unwrap()),
                         PaneId::Main,
                         cx,
                     )
-                    .unwrap();
-                let kc_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(KeltnerChannel::try_new(20, 10, 2.0).unwrap()),
-                        PaneId::Main,
-                        cx,
-                    )
-                    .unwrap();
-                let wr_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(WilliamsR::try_new(14).unwrap()),
-                        PaneId::named("williams_r"),
-                        cx,
-                    )
-                    .unwrap();
-                let derived_id = controller
-                    .try_add_indicator(
-                        chart,
-                        Box::new(
-                            DerivedIndicator::try_new(
-                                Box::new(Rsi::new(14).unwrap()),
-                                "rsi",
-                                SmoothingMethod::Sma,
-                                9,
-                            )
-                            .unwrap(),
-                        ),
-                        PaneId::named("rsi"),
-                        cx,
-                    )
-                    .unwrap();
-                (stoch_id, adx_id, psar_id, kc_id, wr_id, derived_id)
+                    .unwrap()
             });
-            (chart, controller, ids)
+            (chart, controller, psar_id)
         });
 
         let w_chart = chart.clone();
@@ -1595,34 +1390,21 @@ mod tests {
         win.update(cx, |_, window, cx| {
             window.render_frame(cx);
 
-            let (stoch_id, adx_id, psar_id, kc_id, wr_id, derived_id) = ids;
             chart.update(cx, |chart, cx| {
-                assert!(controller.series_id(stoch_id, "k").is_some());
-                assert!(controller.series_id(stoch_id, "d").is_some());
-                assert!(controller.series_id(adx_id, "adx").is_some());
-                assert!(controller.series_id(adx_id, "plus_di").is_some());
-                assert!(controller.series_id(adx_id, "minus_di").is_some());
                 assert!(controller.series_id(psar_id, "psar").is_some());
-                assert!(controller.series_id(kc_id, "upper").is_some());
-                assert!(controller.series_id(kc_id, "middle").is_some());
-                assert!(controller.series_id(kc_id, "lower").is_some());
-                assert!(controller.series_id(wr_id, "wr").is_some());
-                assert!(controller.series_id(derived_id, "smoothed").is_some());
 
-                // Live append and tail revision.
                 let bar40 = all_bars[40];
                 chart.try_upsert_last(bar40, cx).unwrap();
                 assert!(controller.try_sync_into(chart, cx).unwrap());
                 assert_eq!(
                     controller
                         .manager()
-                        .get_by_id(derived_id)
+                        .get_by_id(psar_id)
                         .unwrap()
                         .values()
                         .len(),
                     41
                 );
-                assert!(controller.manager().get_by_id(derived_id).unwrap().values()[40].is_some());
 
                 let revised = Bar::new(
                     bar40.timestamp,
@@ -1636,12 +1418,15 @@ mod tests {
                 chart.try_upsert_last(revised, cx).unwrap();
                 assert!(controller.try_sync_into(chart, cx).unwrap());
                 assert_eq!(chart.bar_count(), 41);
-                for id in [stoch_id, adx_id, psar_id, kc_id, wr_id, derived_id] {
-                    assert_eq!(
-                        controller.manager().get_by_id(id).unwrap().values().len(),
-                        41
-                    );
-                }
+                assert_eq!(
+                    controller
+                        .manager()
+                        .get_by_id(psar_id)
+                        .unwrap()
+                        .values()
+                        .len(),
+                    41
+                );
             });
             window.render_frame(cx);
         })

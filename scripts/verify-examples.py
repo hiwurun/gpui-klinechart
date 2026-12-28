@@ -14,10 +14,9 @@ Examples:
 Note:
     `--baseline-dir` golden comparisons are deterministic on static examples
     (e.g. `drawing_tools`, `trading_orders`, `scales_and_chart_style`,
-    `annotations_and_bands`, `series_and_subpanes`, `scalar_main_and_point_colors`,
-    `custom_primitive`, `stateless_frame_preview`, `history_pagination`).
+    `series_and_subpanes`, `scalar_main_and_point_colors`,
+    `custom_primitive`).
     Live-ticking examples (`pane_legend`, `full_kline`, `single_kline`,
-    `volume_profile`, `subsecond_ticks`, `multi_chart_sync`,
     `chart_indicators_gallery`) can drift across runs unless paused/seeded statically.
 """
 
@@ -870,54 +869,6 @@ def run_scales_and_chart_style(session: DriverSession, shots: ShotRecorder) -> N
     shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
 
 
-def run_volume_profile(session: DriverSession, shots: ShotRecorder) -> None:
-    shots.capture(session, "01_initial.png")
-    session.click_id("play")  # Pause live ticks for deterministic interactions
-    for btn_id in (
-        "scope",
-        "side",
-        "rows",
-        "va",
-        "poc",
-        "line-styles",
-        "log",
-        "invert",
-    ):
-        session.click_id(btn_id)
-    shots.capture(session, "02_interacted.png")
-    shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.05)
-    session.click_id("poc")
-    session.click_id("theme")
-    shots.capture(session, "03_styled_light.png")
-    shots.assert_changed("02_interacted.png", "03_styled_light.png", min_diff_ratio=0.20)
-
-
-def run_annotations_and_bands(session: DriverSession, shots: ShotRecorder) -> None:
-    shots.capture(session, "01_initial.png")
-    for btn_id in (
-        "wm",
-        "bubble-r",
-        "stem-w",
-        "pl-align",
-        "bg",
-        "bm",
-        "ev",
-        "tt",
-        "ext",
-        "hi",
-        "lo",
-        "fills",
-        "boll",
-        "kumo",
-    ):
-        session.click_id(btn_id)
-    shots.capture(session, "02_interacted.png")
-    shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.05)
-    session.click_id("theme")
-    shots.capture(session, "03_toggled_light.png")
-    shots.assert_changed("02_interacted.png", "03_toggled_light.png", min_diff_ratio=0.20)
-
-
 def run_full_kline(session: DriverSession, shots: ShotRecorder) -> None:
     box = session.find_bounds("chart-host")
     shots.capture(session, "01_initial.png")
@@ -988,153 +939,16 @@ def run_custom_primitive(session: DriverSession, shots: ShotRecorder) -> None:
     shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
 
 
-def run_stateless_frame_preview(session: DriverSession, shots: ShotRecorder) -> None:
-    shots.capture(session, "01_initial.png")
-    session.click_id("toggle-theme")
-    shots.capture(session, "02_light.png")
-    shots.assert_changed("01_initial.png", "02_light.png", min_diff_ratio=0.20)
-
-
 def run_chart_indicators_gallery(session: DriverSession, shots: ShotRecorder) -> None:
     shots.capture(session, "01_initial.png")
     session.click_id("play-pause")
-    for chip_id in ("BOLL(20,2)", "MACD", "RSI(14)", "ADX(14)"):
+    for chip_id in ("BOLL(20,2)", "MACD", "RSI(14)", "PSAR"):
         session.click_id(chip_id)
     shots.capture(session, "02_interacted.png")
     shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.05)
     session.click_id("toggle-theme")
     shots.capture(session, "03_light.png")
     shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
-
-
-def run_multi_chart_sync(session: DriverSession, shots: ShotRecorder) -> None:
-    box = session.find_bounds("chart-host")
-    shots.capture(session, "01_initial.png")
-    session.click_id("toggle-live")
-    session.move_xy(*_pt(box, 0.40, 0.25))
-    for btn_id in (
-        "toggle-crosshair-sync",
-        "toggle-viewport-sync",
-        "toggle-crosshair-mode",
-        "toggle-volume-pane",
-        "scroll-realtime",
-    ):
-        session.click_id(btn_id)
-    shots.capture(session, "02_interacted.png")
-    shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.01)
-    session.click_id("toggle-theme")
-    shots.capture(session, "03_light.png")
-    shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
-
-
-def run_history_pagination(session: DriverSession, shots: ShotRecorder) -> None:
-    shots.capture(session, "01_initial.png")
-    for btn_id in ("toggle-auto-load", "load-older", "cycle-filter"):
-        session.click_id(btn_id)
-    shots.capture(session, "02_interacted.png")
-    shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.02)
-    session.click_id("reset")
-    session.click_id("toggle-theme")
-    shots.capture(session, "03_light.png")
-    shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
-
-
-def run_subsecond_ticks(session: DriverSession, shots: ShotRecorder) -> None:
-    shots.capture(session, "01_initial.png")
-    for btn_id in ("play-pause", "tf-100ms"):
-        session.click_id(btn_id)
-    shots.capture(session, "02_interacted.png")
-    shots.assert_changed("01_initial.png", "02_interacted.png", min_diff_ratio=0.01)
-    session.click_id("tf-500ms")
-    session.click_id("toggle-theme")
-    shots.capture(session, "03_light.png")
-    shots.assert_changed("02_interacted.png", "03_light.png", min_diff_ratio=0.20)
-
-
-def run_watchlist_sparklines(session: DriverSession, shots: ShotRecorder) -> None:
-    session.find_bounds("watchlist-host")
-    shots.capture(session, "01_initial.png")
-
-    session.click_id("toggle-sample")
-    shots.capture(session, "02_minmax.png")
-    shots.assert_changed("01_initial.png", "02_minmax.png", require_any_diff=True)
-
-    session.click_id("toggle-trend")
-    shots.capture(session, "03_green_up.png")
-    shots.assert_changed("02_minmax.png", "03_green_up.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-ref")
-    session.click_id("toggle-intraday")
-    shots.capture(session, "04_toggled_options.png")
-    shots.assert_changed("03_green_up.png", "04_toggled_options.png", min_diff_ratio=0.002)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_toggled_options.png", "05_light.png", min_diff_ratio=0.20)
-
-
-def run_bar_replay(session: DriverSession, shots: ShotRecorder) -> None:
-    session.find_bounds("chart-host")
-    shots.capture(session, "01_initial.png")
-
-    session.click_id("replay-step1")
-    session.click_id("replay-step5")
-    shots.capture(session, "02_stepped.png")
-    shots.assert_changed("01_initial.png", "02_stepped.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-trend")
-    shots.capture(session, "03_red_up.png")
-    shots.assert_changed("02_stepped.png", "03_red_up.png", min_diff_ratio=0.002)
-
-    session.click_id("replay-reset")
-    shots.capture(session, "04_reset.png")
-    shots.assert_changed("03_red_up.png", "04_reset.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_reset.png", "05_light.png", min_diff_ratio=0.20)
-
-
-def run_market_treemap(session: DriverSession, shots: ShotRecorder) -> None:
-    box = session.find_bounds("treemap-chart-host")
-    shots.capture(session, "01_initial.png")
-
-    session.move_xy(box[0] + box[2] * 0.25, box[1] + box[3] * 0.35)
-    shots.capture(session, "02_hover.png")
-    shots.assert_changed("01_initial.png", "02_hover.png", require_any_diff=True)
-
-    session.click_id("toggle-trend")
-    shots.capture(session, "03_trend.png")
-    shots.assert_changed("02_hover.png", "03_trend.png", min_diff_ratio=0.05)
-
-    session.click_id("toggle-headers")
-    shots.capture(session, "04_no_headers.png")
-    shots.assert_changed("03_trend.png", "04_no_headers.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_no_headers.png", "05_light.png", min_diff_ratio=0.05)
-
-
-def run_equity_curve(session: DriverSession, shots: ShotRecorder) -> None:
-    session.find_bounds("toggle-theme")
-    shots.capture(session, "01_initial.png")
-
-    session.click_id("range-1y")
-    shots.capture(session, "02_range_1y.png")
-    shots.assert_changed("01_initial.png", "02_range_1y.png", min_diff_ratio=0.002)
-
-    session.click_id("toggle-fill")
-    shots.capture(session, "03_fill.png")
-    shots.assert_changed("02_range_1y.png", "03_fill.png", min_diff_ratio=0.002)
-
-    session.click_id("toggle-drawdown")
-    shots.capture(session, "04_no_dd.png")
-    shots.assert_changed("03_fill.png", "04_no_dd.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_no_dd.png", "05_light.png", min_diff_ratio=0.20)
 
 
 def run_orderbook_depth(session: DriverSession, shots: ShotRecorder) -> None:
@@ -1156,27 +970,6 @@ def run_orderbook_depth(session: DriverSession, shots: ShotRecorder) -> None:
     session.click_id("toggle-theme")
     shots.capture(session, "05_light.png")
     shots.assert_changed("04_mirror.png", "05_light.png", min_diff_ratio=0.20)
-
-
-def run_returns_heatmap(session: DriverSession, shots: ShotRecorder) -> None:
-    box = session.find_bounds("heatmap-chart-host")
-    shots.capture(session, "01_initial.png")
-
-    session.move_xy(box[0] + box[2] * 0.40, box[1] + box[3] * 0.40)
-    shots.capture(session, "02_hover.png")
-    shots.assert_changed("01_initial.png", "02_hover.png", require_any_diff=True)
-
-    session.click_id("toggle-ytd")
-    shots.capture(session, "03_no_ytd.png")
-    shots.assert_changed("02_hover.png", "03_no_ytd.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-mode")
-    shots.capture(session, "04_daily_calendar.png")
-    shots.assert_changed("03_no_ytd.png", "04_daily_calendar.png", min_diff_ratio=0.05)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_daily_calendar.png", "05_light.png", min_diff_ratio=0.20)
 
 
 def run_term_structure(session: DriverSession, shots: ShotRecorder) -> None:
@@ -1208,13 +1001,13 @@ def run_intraday_timesharing(session: DriverSession, shots: ShotRecorder) -> Non
     shots.capture(session, "02_pct_scale.png")
     shots.assert_changed("01_initial.png", "02_pct_scale.png", min_diff_ratio=0.002)
 
-    session.click_id("toggle-vwap")
-    shots.capture(session, "03_no_vwap.png")
-    shots.assert_changed("02_pct_scale.png", "03_no_vwap.png", min_diff_ratio=0.001)
+    session.click_id("toggle-ema")
+    shots.capture(session, "03_no_ema.png")
+    shots.assert_changed("02_pct_scale.png", "03_no_ema.png", min_diff_ratio=0.001)
 
     session.click_id("step-live")
     shots.capture(session, "04_stepped.png")
-    shots.assert_changed("03_no_vwap.png", "04_stepped.png", require_any_diff=True)
+    shots.assert_changed("03_no_ema.png", "04_stepped.png", require_any_diff=True)
 
     session.click_id("toggle-theme")
     shots.capture(session, "05_light.png")
@@ -1243,49 +1036,6 @@ def run_option_payoff(session: DriverSession, shots: ShotRecorder) -> None:
     shots.assert_changed("04_custom_curve.png", "05_light.png", min_diff_ratio=0.20)
 
 
-def run_portfolio_allocation(session: DriverSession, shots: ShotRecorder) -> None:
-    session.find_bounds("toggle-theme")
-    shots.capture(session, "01_initial.png")
-
-    session.click_id("toggle-mode")
-    shots.capture(session, "02_exposure_bar.png")
-    shots.assert_changed("01_initial.png", "02_exposure_bar.png", min_diff_ratio=0.01)
-
-    session.click_id("preset-exposure")
-    shots.capture(session, "03_exposure_preset.png")
-    shots.assert_changed("02_exposure_bar.png", "03_exposure_preset.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-trend")
-    shots.capture(session, "04_trend.png")
-    shots.assert_changed("03_exposure_preset.png", "04_trend.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_trend.png", "05_light.png", min_diff_ratio=0.20)
-
-
-def run_return_distribution(session: DriverSession, shots: ShotRecorder) -> None:
-    box = session.find_bounds("distribution-chart-host")
-    session.find_bounds("toggle-theme")
-    shots.capture(session, "01_initial.png")
-
-    session.move_xy(box[0] + box[2] * 0.45, box[1] + box[3] * 0.55)
-    shots.capture(session, "02_hover.png")
-    shots.assert_changed("01_initial.png", "02_hover.png", require_any_diff=True)
-
-    session.click_id("toggle-overlay")
-    shots.capture(session, "03_kde_only.png")
-    shots.assert_changed("02_hover.png", "03_kde_only.png", min_diff_ratio=0.005)
-
-    session.click_id("preset-trend")
-    shots.capture(session, "04_pos_skew.png")
-    shots.assert_changed("03_kde_only.png", "04_pos_skew.png", min_diff_ratio=0.005)
-
-    session.click_id("toggle-theme")
-    shots.capture(session, "05_light.png")
-    shots.assert_changed("04_pos_skew.png", "05_light.png", min_diff_ratio=0.20)
-
-
 EXAMPLE_SPECS: tuple[ExampleSpec, ...] = (
     # Core (Tier 1)
     ExampleSpec("drawing_tools", "gpui-klinechart-overlays", "gui", "core", run=run_drawing_tools),
@@ -1298,22 +1048,7 @@ EXAMPLE_SPECS: tuple[ExampleSpec, ...] = (
         "core",
         run=run_scales_and_chart_style,
     ),
-    ExampleSpec("volume_profile", "gpui-klinechart-overlays", "gui", "core", run=run_volume_profile),
-    ExampleSpec(
-        "annotations_and_bands",
-        "gpui-klinechart-overlays",
-        "gui",
-        "core",
-        run=run_annotations_and_bands,
-    ),
     ExampleSpec("full_kline", "gpui-klinechart-overlays", "gui", "core", run=run_full_kline),
-    ExampleSpec(
-        "watchlist_sparklines",
-        "gpui-klinechart-charts",
-        "gui",
-        "core",
-        run=run_watchlist_sparklines,
-    ),
     # Extra GUI (Tier 2)
     ExampleSpec(
         "series_and_subpanes",
@@ -1334,35 +1069,12 @@ EXAMPLE_SPECS: tuple[ExampleSpec, ...] = (
         "custom_primitive", "gpui-klinechart", "gui", "extra", run=run_custom_primitive
     ),
     ExampleSpec(
-        "stateless_frame_preview",
-        "gpui-klinechart",
-        "gui",
-        "extra",
-        run=run_stateless_frame_preview,
-    ),
-    ExampleSpec(
         "chart_indicators_gallery",
         "gpui-klinechart-indicators",
         "gui",
         "extra",
         build_args=("--features", "chart"),
         run=run_chart_indicators_gallery,
-    ),
-    ExampleSpec(
-        "multi_chart_sync", "gpui-klinechart-overlays", "gui", "extra", run=run_multi_chart_sync
-    ),
-    ExampleSpec(
-        "history_pagination",
-        "gpui-klinechart-overlays",
-        "gui",
-        "extra",
-        run=run_history_pagination,
-    ),
-    ExampleSpec(
-        "subsecond_ticks", "gpui-klinechart-overlays", "gui", "extra", run=run_subsecond_ticks
-    ),
-    ExampleSpec(
-        "bar_replay", "gpui-klinechart-overlays", "gui", "extra", run=run_bar_replay
     ),
     ExampleSpec(
         "intraday_timesharing",
@@ -1372,32 +1084,11 @@ EXAMPLE_SPECS: tuple[ExampleSpec, ...] = (
         run=run_intraday_timesharing,
     ),
     ExampleSpec(
-        "market_treemap",
-        "gpui-klinechart-charts",
-        "gui",
-        "extra",
-        run=run_market_treemap,
-    ),
-    ExampleSpec(
-        "equity_curve",
-        "gpui-klinechart-charts",
-        "gui",
-        "extra",
-        run=run_equity_curve,
-    ),
-    ExampleSpec(
         "orderbook_depth",
         "gpui-klinechart-charts",
         "gui",
         "extra",
         run=run_orderbook_depth,
-    ),
-    ExampleSpec(
-        "returns_heatmap",
-        "gpui-klinechart-charts",
-        "gui",
-        "extra",
-        run=run_returns_heatmap,
     ),
     ExampleSpec(
         "term_structure",
@@ -1412,20 +1103,6 @@ EXAMPLE_SPECS: tuple[ExampleSpec, ...] = (
         "gui",
         "extra",
         run=run_option_payoff,
-    ),
-    ExampleSpec(
-        "portfolio_allocation",
-        "gpui-klinechart-charts",
-        "gui",
-        "extra",
-        run=run_portfolio_allocation,
-    ),
-    ExampleSpec(
-        "return_distribution",
-        "gpui-klinechart-charts",
-        "gui",
-        "extra",
-        run=run_return_distribution,
     ),
     # CLI (Tier 2)
     ExampleSpec("core_model_and_scales", "gpui-klinechart-core", "cli", "extra"),
